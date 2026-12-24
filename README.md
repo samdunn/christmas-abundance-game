@@ -3,7 +3,7 @@
 He's making a list. You're all on it. Play it at
 [samdunn.org/santa](https://samdunn.org/santa), on a phone or a computer.
 
-![Santa in his sleigh, with golden clouds of presents going up behind him](assets/ui/share.jpg)
+![Santa in his sleigh, with golden clouds of presents going up behind him](assets/ui/santa-preview.jpg)
 
 Santa delivers Christmas cheer far too forcefully to everyone on the naughty
 and nice list. Nice houses get a present and disappear under glitter. Naughty
