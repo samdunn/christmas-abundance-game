@@ -1,7 +1,7 @@
 // Reindeer powers. Fly into an ornament, that reindeer rears up and does something unreasonable for a few seconds.
 // const powers = createPowers(ctx)   after run, toss and route exist (hero may be a stub)
 //   update(dt) every frame · reset() on run:start (also listens itself) · dress(chunk) / undress(chunk) are safe no-ops kept for the route
-//   fixKind(house, kind) -> kind    Vixen: call it inside toss        scoreMult() -> 1|2    Dancer & Prancer: multiply points with it
+//   fixKind(house, kind) -> kind    Vixen: call it inside toss; with automatic gift or coal (settings.own 0) toss.js throws by itself while she is on        scoreMult() -> 1|2    Dancer & Prancer: multiply points with it
 //   aim() -> x of the next pickup or null (for the autopilot)         start(name) for tests and cheats      active(name) -> seconds left
 // Bus out: 'pickup' {name, label, color, pos}   'power' {name, label, color, dur, on}   plus 'shock' and 'say'.
 // Draw calls: pickups 4 + ribbons 1 + bulbs 1 + gifts 1 + thunder wave 1. All pooled, all hidden when idle.
@@ -26,6 +26,7 @@ const SAY = {
   comet: [['elf', 'COMET CALLED IT IN! LOOK UP!'], ['mrs', 'Comet, that is not regulation size.'], ['santa', 'Sign here.']],
   dasher: [['elf', 'DASHER FOUND THE OTHER PEDAL!'], ['santa', 'Hold the cocoa.'], ['mrs', 'You are over the snow limit, dear.']],
   vixen: [['elf', 'VIXEN HAS THE LIST! PRESS ANYTHING!'], ['mrs', 'Vixen read it twice, dear. Just throw.'], ['santa', 'She checks it. I throw it.']],
+  vixenThrows: [['elf', 'VIXEN HAS THE LIST! JUST POINT!'], ['mrs', 'Vixen read it twice, dear. Just point.'], ['santa', 'You point. She does the rest.']],
   donner: [['elf', 'DONNER IS STOMPING! BRACE THE GINGERBREAD!'], ['santa', 'That was a warning hoof.'], ['mrs', 'My good plates, Donner!']],
   dancer: [['elf', 'DANCER AND PRANCER HAVE THE STREET! DOUBLE POINTS!'], ['santa', 'Everybody dance. That is an order.'], ['elf', 'The houses are doing the thing!']],
   milk: [['santa', 'Mission fuel.'], ['santa', 'Still warm. I respect that.'], ['santa', 'Oatmeal raisin. I will allow it.'], ['mrs', 'That is your ninth, dear.']],
@@ -137,7 +138,7 @@ void main(){
   const sfx = (n, o) => { try { ctx.audio?.sfx?.(n, o); } catch {} };
   let lastSay = '';
   function announce(name) {
-    let l = null; try { l = ctx.game.talk('power:' + name, { label: LOOK[name].label }, true); } catch {} if (l) return; const a = SAY[name]; let s = rng.pick(a); if (s[1] === lastSay) s = a[(a.indexOf(s) + 1) % a.length]; lastSay = s[1]; bus.emit('say', { who: s[0], text: s[1], tone: name === 'milk' ? 'calm' : 'hype', pri: 2, ev: 'power:' + name });
+    let l = null; try { l = ctx.game.talk('power:' + name, { label: LOOK[name].label }, true); } catch {} if (l) return; const a = SAY[name === 'vixen' && !ctx.settings?.own ? 'vixenThrows' : name]; let s = rng.pick(a); if (s[1] === lastSay) s = a[(a.indexOf(s) + 1) % a.length]; lastSay = s[1]; bus.emit('say', { who: s[0], text: s[1], tone: name === 'milk' ? 'calm' : 'hype', pri: 2, ev: 'power:' + name });
   }
 
   /* ================================================================== the reindeer in question rears up. Runs inside team.update so the reins follow */

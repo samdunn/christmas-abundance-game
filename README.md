@@ -31,12 +31,16 @@ works too. `npm install` is for the build and the test tools.
 | | Computer | Phone |
 |---|---|---|
 | Steer | mouse, trackpad or arrow keys | the stick under your right thumb |
-| Present | D or left click | gift button |
-| Coal | F or right click | coal button |
+| Throw | click, D or F | the big button under your left thumb |
+| Slow down | hold Space | keep the button pressed |
 | The big one, when the meter is full | E or middle click | the big button |
 | Pause | P or Escape | pause button |
 
 Gamepads work as well.
+
+Santa knows who gets a present and who gets coal. To pick for yourself, set
+"Gift or coal" to "I pick" in the settings. Then D or a left click is a present,
+F or a right click is coal, and phones get two buttons.
 
 ## Find your way around
 

@@ -79,7 +79,7 @@ export const TAKES = {
 // only the voices of a take (film with --sound), to see where a cut goes through a sentence
 for (const n of ['fly', 'tree', 'dawn', 'vfly', 'vtree', 'vdawn']) TAKES['say-' + n] = { ...TAKES[n], setup: `(g, F) => { (${String(TAKES[n].setup)})(g, F); for (const k of ['sfxIn', 'sfxRev', 'uiIn', 'comboIn', 'musicIn', 'musicRev']) g.audio.graph[k].gain.value = 0; }` };
 // the logo as a transparent picture of w x h with the soft dark pool behind it (like tools/share.mjs)
-async function mark(K, { w, h, x, y, lw, name = 'title', pool = 1 }) {
+export async function mark(K, { w, h, x, y, lw, name = 'title', pool = 1 }) {
   const { need } = await import('./local.mjs'), fs = await import('node:fs'), sharp = need('sharp'), svg = fs.readFileSync('assets/logo/' + name + '.svg', 'utf8'), vb = svg.match(/viewBox="([^"]+)"/)[1].split(/[\s,]+/).map(Number), lh = Math.round(lw * vb[3] / vb[2]);
   const m = await sharp(Buffer.from(svg.replace(/<svg ([^>]*?)>/, (_, a) => `<svg ${a.replace(/\s(width|height|color|style)="[^"]*"/g, '')} width="${lw}" height="${lh}" color="#fff3dc">`))).png().toBuffer(), none = { create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } };
   const only = await sharp(none).composite([{ input: m, left: x, top: y + 4 }]).png().toBuffer(), dark = async (r, k) => { const a = await sharp(only).extractChannel('alpha').blur(r).linear(k, 0).raw().toBuffer(); return sharp({ create: { width: w, height: h, channels: 3, background: '#060b26' } }).joinChannel(a, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer(); };

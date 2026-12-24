@@ -470,3 +470,13 @@
 /* pick a sleigh, on the title: small, and only when there is one to pick */
 .tt .tt-sl { display: flex; align-items: center; gap: calc(8px * var(--u)); padding: calc(4px * var(--u)) calc(14px * var(--u)); font-size: calc(21px * var(--u)); line-height: 1; text-shadow: var(--soft); opacity: 0; } .tt.on .tt-sl { animation: tt-up .3s ease-out .16s both; }
 .tt-sl img { width: calc(54px * var(--u)); height: calc(34px * var(--u)); object-fit: contain; } .tt-sl[data-kind=santa] img { width: calc(34px * var(--u)); height: calc(44px * var(--u)); } @media (hover: hover) { .tt .tt-sl:hover { color: var(--gold); } } .tt.dt .tt-sl { font-size: calc(26px * var(--u)); }
+
+/* ---------- one button for gift and coal (settings.own 0): as big as the stick on the other side, and it shows what he has in his hand ---------- */
+.h-btn.gift .c { opacity: 0; } .hud.easy .h-btn.gift[data-k=coal] .g { opacity: 0; } .hud.easy .h-btn.gift[data-k=coal] .c { opacity: 1; } .hud.easy .h-btn.coal { display: none; }
+.hud.easy:not(.dt) .h-btn.gift { left: calc(16px * var(--u) + var(--sl)); top: calc(-16px * var(--u)); width: calc(124px * var(--u)); height: calc(124px * var(--u)); } .hud.easy.ls .h-btn.gift { left: calc(20px * var(--u) + var(--sl)); top: calc(-20px * var(--u)); }
+.hud.easy:not(.dt) .h-btn.gift img { left: 12%; top: 6%; width: 76%; } .hud.easy:not(.dt) .h-btn.gift .l { top: auto; bottom: calc(-1px * var(--u)); } .hud.easy .h-btn.gift::after { inset: calc(-24px * var(--u)) calc(-30px * var(--u)) calc(-30px * var(--u)) calc(-24px * var(--u)); }
+.h-btn.swap img { animation: h-swap .22s cubic-bezier(.3, 1.7, .5, 1); } @keyframes h-swap { from { transform: scale(.55, 1.25) rotate(-14deg); } }
+.hud.dt.easy .h-btn.gift { left: auto; right: 0; } .hud.dt.easy .h-place .rule b { display: none; }
+.hud.rules[data-all=coal] .h-place .rule, .hud.rules[data-all=gift] .h-place .rule, .hud.ls .h-place .he { display: none; } /* where all get the same there is nothing to tell apart */
+.pz-how .g { font-style: normal; } .pz.easy .pz-how .two { display: none; }
+.pz .pz-row { grid-template-columns: calc(130px * var(--u)) calc(110px * var(--u)) calc(84px * var(--u)); } .pz-row .n { white-space: nowrap; } .pz.dt .pz-row { grid-template-columns: calc(180px * var(--u)) calc(150px * var(--u)) calc(124px * var(--u)); }

@@ -3,6 +3,7 @@
 // Touch, made for two thumbs: the left one has GIFT and COAL and only presses, the right one has the stick.
 //   - the stick stands wherever the thumb lands. How far it leans is where the ring points across the street (aim.js): half way the near houses, all the way the far ones
 //   - putting the thumb down changes nothing yet, letting go leaves the ring where it is; a thumb that wanders off takes the stick along, so turning back answers at once
+//   - unless the player picks for himself (settings.own) the two are one big button, and whatever is pressed, toss.js throws what the house has coming
 //   - a quick tap on a house is a GIFT for it (toss.js), like the left mouse button; a tap that barely misses a button is that button; a tap at the stick is nothing
 import { createPad } from './pad.js';
 import { calmResize, calmGestures, onReturn, buzz } from './phone.js';
