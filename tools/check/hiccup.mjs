@@ -1,0 +1,10 @@
+// node tools/check/hiccup.mjs <places> [size] [q] [slow]   one real-time flight each: how long the longest frames take on the normal streets and where the mansion comes up
+import { launch } from '../browser.mjs';
+const [places = 'suburbia', size = '390x844', q = '0', slow = '4'] = process.argv.slice(2), [width, height] = size.split('x').map(Number), base = process.env.BASE || 'http://localhost:5320/';
+for (const place of places.split(',')) {
+  const b = await launch(); try { const p = await (await b.newContext({ viewport: { width, height } })).newPage(), bad = {}; p.on('pageerror', (e) => { bad[String(e).slice(0, 120)] = 1; });
+    await p.goto(base + `?auto=1&play&seed=5&skill=1&forks=0&q=${q}&place=${place}`); await p.waitForFunction('window.__ready', null, { timeout: 60000 }); const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: +slow });
+    const r = await p.evaluate(() => new Promise((done) => { const g = window.game, L = [], T0 = performance.now(); let last = T0; const f = (now) => { const t = performance.now(); L.push([t - last, g.run.sleigh.pos.z, (t - T0) / 1000]); last = t; const end = g.route.plan?.end; if (t - T0 > 95000 || (g.run.active === false && t - T0 > 20000)) done({ L, end: g.route.plan?.end, per: g.route.plan?.per }); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+    const E = r.end, near = r.L.filter((x) => E !== undefined && x[1] < E + 330 && x[1] > E - 20), street = r.L.filter((x) => x[2] > 4 && !near.includes(x)), show = (a) => { const s = a.map((x) => x[0]).sort((m, n) => n - m); return `${a.length} frames, typical ${s[s.length >> 1]?.toFixed(0)}, 99% ${s[Math.floor(s.length * .01)]?.toFixed(0)}, longest ${s.slice(0, 5).map((v) => v.toFixed(0)).join(' ')} ms`; };
+    console.log(place.padEnd(11), 'streets ', show(street)); console.log(''.padEnd(11), 'mansion ', near.length ? show(near) : 'not seen, end ' + E, '| where:', near.slice().sort((m, n) => n[0] - m[0]).slice(0, 4).map((x) => `${x[0].toFixed(0)}ms at ${(x[1] - E).toFixed(0)}m`).join(', '), Object.keys(bad)); } finally { await b.close(); }
+}

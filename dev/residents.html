@@ -5,7 +5,7 @@ import { stage } from './harness.js';
 const q = new URLSearchParams(location.search), mode = q.get('mode') || 'lineup', num = (k, d) => q.has(k) ? +q.get(k) : d;
 const wide = mode === 'lineup' || mode === 'poses';
 const S = await stage({ cam: wide ? [0, 2.2, 13] : [3, 7, 26], look: [num('lx', 0), num('ly', 1.2), num('lz', wide ? 0 : 7)], fov: num('fov', wide ? 40 : 50) });
-const { THREE, ctx } = S; const { createResidents } = await import('../src/world/residents.js'); const R = ctx.residents = await createResidents(ctx); window.R = R;
+const { THREE, ctx } = S; if (q.has('folk')) ctx.route = { houses: [], place: { folk: q.get('folk') } }; /* &folk=aliens: the lineup as they look on the moon */ const { createResidents } = await import('../src/world/residents.js'); const R = ctx.residents = await createResidents(ctx); window.R = R;
 let clock = 0; const pre = []; if (q.has('far')) ctx.debug.resFar = true;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 ctx.run.sleigh.pos.set(num('sx', 6), 15, num('sz', 26));
@@ -18,7 +18,7 @@ else if (wide) {
   const vs = ['cheer', 'wreck', 'wrongCoal', 'wrongGift'], hs = vs.map((v, i) => house((i - 1.5) * 13, 0, 0, v === 'wreck' || v === 'wrongGift')); ctx.route = { houses: hs }; const at = num('at', 0); let done = false; if (q.has('amb')) { R.vignette('carol', V(-13, 0, 13), .1, null); R.vignette('shovel', V(0, 0, 13), -.3, null); R.vignette('ladder', V(24, 0, 5.9), Math.PI, null); R.vignette('gawk', V(12, 0, 13), .1, null); }
   pre.push((dt, t) => { if (done || t < at) return; done = true; hs.forEach((h, i) => { h.served = true; ctx.bus.emit('hit', { house: h, kind: 'gift', verdict: vs[i], pos: h.chimney, power: 1 }); }); if (q.has('sh')) ctx.bus.emit('shock', { pos: V(num('shx', 0), 3, num('shz', 0)), radius: 34, strength: num('sh', 1.4), kind: q.get('shk') || 'cheer' }); if (q.has('sp')) ctx.bus.emit('splat', { kind: 'gift', pos: V(num('sp', 0), 0, 14), what: 'yard' }); });
 } else {
-  const h = house(0, 0, 0, mode !== 'cheer'); ctx.route = { houses: [h] };
+  const h = house(0, 0, 0, mode !== 'cheer'); ctx.route = { houses: [h] }; if (q.get('place') === 'hell') ctx.route.place = { horns: true, coalIsJoy: true }; if (q.get('place') === 'heaven') ctx.route.place = { wings: true };
   if (mode === 'street') { ctx.route.houses.push(house(-22, -6, .4, false), house(22, -6, -.4, true)); R.vignette('carol', V(-6, 0, 11), .3, null); R.vignette('shovel', V(7, 0, 10), -.4, null); R.vignette('ladder', V(4.2, 0, 5.9), Math.PI, null); R.vignette('gawk', V(-12, 0, 9), .3, null); }
   const v = mode === 'street' ? q.get('v') || 'cheer' : mode; const at = num('at', mode === 'street' ? 1.2 : 0); let done = false; pre.push((dt, t) => { if (!done && t >= at && !q.has('nohit')) { done = true; h.served = true; const coal = v === 'wreck' || v === 'wrongCoal'; ctx.bus.emit('hit', { house: h, kind: coal ? 'coal' : 'gift', verdict: v, pos: h.chimney, points: 100, combo: 1, power: 1 }); ctx.bus.emit('shock', { house: h, pos: V(0, 4, 0), radius: 22, strength: 1.4, kind: coal ? 'coal' : 'cheer' }); } });
 }

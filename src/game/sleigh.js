@@ -26,7 +26,7 @@ export function createFlight(ctx) {
     S.acc.x = damp(S.acc.x, ax, 26, dt);
     const spd = r.speed * (1 + S.boost * 0.35 + (r.rush || 0) + (r.active && r.sprint ? 1.1 : 0)); const vz0 = S.vel.z; S.vel.z = damp(S.vel.z, -spd, 3.2, dt); S.acc.z = damp(S.acc.z, (S.vel.z - vz0) / dt, 10, dt); S.pos.z += S.vel.z * dt;
     // height: a slow swell plus a dip into hard turns
-    const t = ctx.time; const y = st.alt + Math.sin(t * 0.9) * 0.45 + Math.sin(t * 2.3 + 1) * 0.16 - Math.min(1.5, Math.abs(S.vel.x) * 0.034) + S.boost * 1.2;
+    const t = ctx.time, lt = 1 - (ctx.route?.place?.gravity ?? 1) /* less weight: a slow, deep swell instead of a bob */; const y = st.alt + Math.sin(t * 0.9) * 0.45 * (1 - lt) + Math.sin(t * 0.55) * 0.95 * lt + Math.sin(t * 2.3 + 1) * 0.16 - Math.min(1.5, Math.abs(S.vel.x) * 0.034) + S.boost * 1.2;
     const ay = 30 * (y - S.pos.y) - 9 * S.vel.y; S.acc.y = damp(S.acc.y, ay, 20, dt); S.vel.y += ay * dt; S.pos.y += S.vel.y * dt;
     S.bank = damp(S.bank, clamp(-(S.acc.x * 0.0042 + S.vel.x * 0.0125 + CURVE.c * 95), -0.74, 0.74), 12, dt);
     S.yaw = damp(S.yaw, -Math.atan2(S.vel.x, Math.max(18, -S.vel.z)) * 0.6, 11, dt);

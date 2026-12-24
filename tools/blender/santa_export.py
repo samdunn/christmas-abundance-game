@@ -2,6 +2,7 @@
 materials look in the game's light, bakes the soft contact shadows and packs the .glb. Adapted from the export_game.py that came with each model.
   blender -b "Classic Santa.blend" --python-exit-code 1 -P tools/blender/santa_export.py -- --out <game>/assets/santa.glb     then: node tools/hero-lod.mjs santa
   blender -b "Buff Santa.blend" --python-exit-code 1 -P tools/blender/santa_export.py -- --out <game>/assets/santas/buff.glb           then: node tools/hero-lod.mjs santa:buff
+  blender -b "Saint Cinder + The Coal Express.blend" --python-exit-code 1 -P tools/blender/santa_export.py -- --out <game>/assets/santas/hell.glb     then: node tools/hero-lod.mjs santa:hell   (Special-Deliveries-r01, also moon, elfvillage, heaven)
   blender -b "Boston Santa.blend" --python-exit-code 1 -P tools/blender/santa_export.py -- --out <game>/assets/santas/boston.glb      then: node tools/hero-lod.mjs santa:boston   (the same for the other six)
 """
 import bpy, numpy as np, json, struct, time, os, sys
@@ -16,7 +17,21 @@ if 'skeleton' not in globals():
     ROOT=Path(bpy.data.filepath).parent
     rig=bpy.data.objects['Santa']
     meshes=[o for o in bpy.data.objects if o.type=='MESH' and o.parent==rig and not o.get('Presentation')]
-    palette=json.loads(rig['Game materials'])
+    # Special-Deliveries-r01 (hell, moon, elfvillage, heaven) comes without that table: the materials it shares with the others are in santa_palette.json, its own are here:
+    # shader family, roughness, metal, rim light, then for gear how much it glows (the other families keep the wind in that place)
+    special=not rig.get('Game materials')
+    palette=json.loads(rig['Game materials']) if not special else json.loads((Path(__file__).parent/'santa_palette.json').read_text())
+    if special:
+        for k,v in {'Apron':('gear',.58,0,.14),'Black horn':('gear',.34,.2,.3),'Coal red':('velvet',.8,0,.36),'Embers':('gear',.6,0,0,1.),'Ginger':('gear',.58,0,.16),'Hide edge':('gear',.6,0,.12),'Oxblood':('velvet',.8,0,.36),'Patina':('gear',.38,.65,.2),
+            'Silver':('gear',.21,.9,.22),'Aqua':('gear',.2,0,0,.85),'Berry':('gear',.2,0,0,.85),'Brushed':('gear',.3,.8,.2),'Bubble':('glass',.06,0,0),'Canvas':('velvet',.81,0,.3),'Iron':('gear',.43,.7,.16),'Pressure':('velvet',.79,0,.3),'Ribbon red':('gear',.33,.1,.2),
+            'Bell':('gear',.25,.9,.24),'Fir':('velvet',.8,0,.4),'Hemlock':('velvet',.62,0,.36),'Jet':('gear',.31,.1,.1),'Rosewood':('gear',.45,.05,.18),'Silk':('gear',.34,.08,.2),'Satin':('gear',.34,.08,.2),
+            'Seraph':('velvet',.81,0,.4),'Blue velvet':('velvet',.8,0,.4),'Polar':('gear',.6,0,.3),'Moonstone':('gear',.52,0,.3),'Lapis':('gear',.3,.18,.22),'Soft suede':('gear',.59,.01,.2),'Starlight':('gear',.33,.1,0,.9),'Halo':('gear',.24,.85,.1,.16),
+            'Aurora':('gear',.24,.15,.18,.05),'Bloom':('gear',.3,.1,.18),'Butter':('gear',.3,.1,.18),'Cornflower':('gear',.3,.1,.18),'Grape':('gear',.3,.1,.18),'Mint':('gear',.3,.1,.18),'Sky blue':('gear',.28,.1,.18),'Tangerine peel':('gear',.3,.1,.18)}.items():palette[k]=(v[0],'',v[1],v[2],v[3],v[4] if len(v)>4 else 0)
+        for o in meshes:   # anything nobody wrote down: read from its own shader
+            mt=o.data.materials[0]
+            if mt.name not in palette:
+                s=next(n for n in mt.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs;val=lambda n,d:d if s[n].is_linked else s[n].default_value
+                palette[mt.name]=('velvet' if val('Sheen Weight',0)>.05 else 'gear','',val('Roughness',.5),val('Metallic',0),.2,0);print('NOT IN THE TABLE:',mt.name,palette[mt.name],o.name)
     skeleton={b.name:(b.parent.name if b.parent else None,np.array(b.head_local,F)) for b in [rig.data.bones[n] for n in json.loads(rig['Joint order'])]}
 OUT=sys.argv[sys.argv.index('--out')+1] if '--out' in sys.argv else str(ROOT/'assets'/'santa.glb')
 # material: shader family (None: as painted), colour gain, what else changes (r roughness, m metal, s rim light, w wind), ao how deep the contact shadows go
@@ -34,13 +49,19 @@ LOOK.update({'Chef white':(None,(1.06,1.05,1.04),dict(s=.3),.72),'Cotton':(None,
 LOOK.update({k:(None,(g,g,g),dict(r=r,s=.2),.85) for k,(g,r) in {'Onyx':(1.35,.42),'Racing':(1.45,.42),'Plum':(1.25,.4),'Deck':(1.5,.36),'Graphite':(1.4,.45),'Licorice':(1.4,.5),'Mahogany':(1.25,.42),'Russet':(1.2,.45),'Caramel':(1.15,.46),'Hide':(1.12,.5),'Honey':(1.08,.46),'Garnet':(1.15,.45)}.items()})
 LOOK.update({'Nitro':(None,(1.5,1.4,1.4),dict(r=.2,m=.35,s=.3),.6),'Neon':(None,(1.1,1.1,1.1),dict(r=.24,m=.1),.4),'Ice':(None,(1.1,1.1,1.1),dict(r=.24,m=.1),.4),'Orchid':(None,(1.1,1.1,1.1),{},.5),'Arctic':(None,(1.1,1.1,1.1),{},.5),'Porcelain':(None,(1.1,1.05,1.05),dict(r=.18),.5),
 'Reflector':(None,(.84,.86,.9),dict(r=.32,m=.6,s=.05),.6),'Safety':(None,(.86,.84,.8),dict(s=.05),.6),'Steel':(None,(1.05,1.05,1.05),dict(r=.26,m=.85),.7),'Chrome':(None,(1.05,1.05,1.05),dict(r=.22,m=.8),.6),'Bolt':(None,(1.2,1.2,1.2),{},.8),'Deer':(None,(1.25,1.2,1.15),dict(s=.35),.7),'Muzzle':(None,(1.05,1.04,1.02),dict(s=.35),.7)})
+if special:
+    LOOK={k:v for k,v in LOOK.items() if k not in('Silver','Cherry','Chestnut','Cordovan')}   # the same names mean something else here
+    LOOK.update({'Coal red':(None,(1.25,1.12,1.08),dict(s=.46),.9),'Oxblood':(None,(1.45,1.25,1.2),dict(s=.42),.9),'Apron':(None,(1.3,1.22,1.18),{},.85),'Black horn':(None,(1.5,1.4,1.45),{},.7),'Ginger':(None,(1.08,1.04,1.0),{},.8),'Embers':(None,(1.25,1.0,.8),{},.12),
+        'Pressure':(None,(1.05,1.05,1.06),{},.75),'Canvas':(None,(1.05,1.04,1.03),{},.75),'Fir':(None,(1.35,1.35,1.3),{},.85),'Hemlock':(None,(1.4,1.4,1.35),{},.85),'Jet':(None,(1.3,1.3,1.35),{},.7),'Aqua':(None,(1.,1.,1.),{},.1),'Berry':(None,(1.,1.,1.),{},.1),'Bubble':(None,(1.,1.,1.),{},0.),
+        'Seraph':(None,(1.03,1.03,1.04),dict(s=.36),.8),'Polar':(None,(1.02,1.02,1.03),{},.95),'Moonstone':(None,(1.02,1.02,1.04),{},.95),'Lapis':(None,(1.3,1.3,1.3),{},.8),'Starlight':(None,(1.,1.,1.),{},0.),'Halo':(None,(1.08,1.02,.94),{},.1)})
 BONES=skeleton;NAMES=list(BONES);IX={k:j for j,k in enumerate(NAMES)}
-tour=any(o.get('Presentation') for o in bpy.data.objects)   # one of the world tour outfits
-PARTS={k:[] for k in ['velvet','fur','skin','gear','wool']}
+tour=special or any(o.get('Presentation') for o in bpy.data.objects)   # one of the world tour outfits
+STRIPES=('Sleeve ','Peppermint twist','Stocking','Sash','Rainbow')
+PARTS={k:[] for k in ['velvet','fur','skin','gear','wool','glass']}
 occluders=[];polys=[]
 for ob in meshes:
     me=ob.data
-    mat=me.materials[0].name;kind,h,r,m,soft,wind=palette[mat]
+    mat='Halo' if special and ob.name in('Gilded halo','Inner edge') else me.materials[0].name;kind,h,r,m,soft,wind=palette[mat]
     kind2,gain,ch,deep=LOOK.get(mat,(None,(1.,1.,1.),{},1.));kind=kind2 or kind;r=ch.get('r',r);m=ch.get('m',m);soft=ch.get('s',soft);wind=ch.get('w',wind)
     count=len(me.vertices)
     P=np.empty((count,3),F);me.vertices.foreach_get('co',P.ravel())
@@ -49,6 +70,8 @@ for ob in meshes:
     T=np.empty((len(me.loop_triangles),3),np.int32);me.loop_triangles.foreach_get('vertices',T.ravel())
     C=np.ones((count,4),F);me.color_attributes['Pigment'].data.foreach_get('color',C.ravel())
     C[:,:3]*=np.array(gain,F)
+    if mat=='Embers':   # the glowing coal: the cracks live in a procedural texture there, here every other corner is hot
+        hot=np.random.default_rng(7).random(count)<.5;C[:,:3]=np.where(hot[:,None],np.array([1.,.33,.045],F),np.array([.10,.03,.03],F))
     X=np.tile(np.array([r,m,soft,wind],F),(count,1))
     J=np.zeros((count,4),np.uint8);Wt=np.zeros((count,4),F)
     ix=[IX[g.name] for g in ob.vertex_groups]
@@ -115,9 +138,10 @@ for ob in meshes:
         p0,p1,p2=P[T].transpose(1,0,2)
         if (np.cross(p1-p0,p2-p0)*N[T[:,0]]).sum()<0:T=T[:,::-1]
         print('Woven',ob.name,len(P),flush=True)
+    if special and kind=='velvet' and ob.name.startswith(STRIPES) and C[:,:3].std(0).max()>.1:X[:,0]=209/255;print('Stripes',ob.name,flush=True)
     if ob.name.startswith(('Bistro apron','Apron pocket','Cable knit stocking')) and C[:,1].std()>.12:X[:,0]=209/255   # stripes: hero-lod keeps their edges
     # chest and arm hair (Buff-Santa-r01): fewer, broader tufts that survive the distance, and some silver in the skin below them
-    if ob.name.startswith('Silver ') and mat!='Reflector' and count%20==0:
+    if not special and ob.name.startswith('Silver ') and mat!='Reflector' and count%20==0:
         chosen=np.arange(0,count//20,7 if 'forearm' in ob.name else 6)
         keep=(chosen[:,None]*20+np.arange(20)).ravel()
         remap=np.full(count,-1,dtype=np.int32);remap[keep]=np.arange(len(keep))
@@ -136,7 +160,7 @@ for ob in meshes:
         else:brush=np.zeros(len(P))
         C[:,:3]*=np.array([.87,.81,.91])
         C[:,:3]+=brush[:,None]*(np.array([.99,.87,.81])-C[:,:3])
-    if not (ob.name.startswith('Silver ') and mat!='Reflector') and not any(i.startswith('prop') for i in [g.name for g in ob.vertex_groups]):
+    if kind!='glass' and not (ob.name.startswith('Silver ') and mat!='Reflector') and not any(i.startswith('prop') for i in [g.name for g in ob.vertex_groups]):
         polys.extend((T+len(occluders)).tolist());occluders.extend(P.tolist())
     PARTS[kind].append((P,N,T,C[:,:3],X,J,Wt,deep));print(ob.name,'|',mat,'|',kind,len(T))
 # Transfer soft contact shading into game colours. Studio shaders stay editable.

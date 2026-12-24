@@ -1,6 +1,7 @@
 // What Santa knows about each place. The joke is always his confidence plus the local buildings and weather, never the people.
 // line: Santa's verdict. facts: three typed fields. mrs: Mrs. Claus on the radio, calm. santa: his answer, in red marker on the paper.
-export const ORDER = ['suburbia', 'paris', 'tokyo', 'santorini', 'australia', 'boston', 'newyork', 'northpole'];
+import { here } from '../../core/soon.js';
+export const ORDER = ['suburbia', 'paris', 'tokyo', 'santorini', 'australia', 'boston', 'newyork', 'hell', 'heaven', 'moon', 'elfvillage', 'northpole'].filter(here);
 export const SECRET = 'northpole';
 
 export const DOSSIER = {
@@ -11,6 +12,10 @@ export const DOSSIER = {
   australia: { name: 'Australia', line: 'It is summer there. The suit stays on.', facts: [['Chimneys', 'Tin roofs. Loud. Good.'], ['Weather', 'Thirty-nine degrees'], ['Snow', 'I am bringing it']], mrs: 'Dear, please drink some water.', santa: 'This is not sweat. It is glitter.' },
   boston: { name: 'Boston', line: 'These streets were laid out by cows. I fly straight.', facts: [['Chimneys', 'Old. Brick. Willing.'], ['Weather', 'Four seasons, all tonight'], ['Parking', 'Saved with a chair']], mrs: 'Dear, how will they know you are coming?', santa: 'Three if by chimney.' },
   newyork: { name: 'New York', line: 'Eleven thousand chimneys. None of them work. Irrelevant.', facts: [['Chimneys', 'Water towers count'], ['Weather', 'Wind, mostly sideways'], ['Resistance', 'Double parked']], mrs: 'Dear, the sign says no parking.', santa: 'I never park.' },
+  moon: { name: 'The Moon', line: 'They have never heard of Christmas. That ends tonight.', facts: [['Chimneys', 'I brought some'], ['Weather', 'None. Fixing that.'], ['Gravity', 'Optional']], mrs: 'Dear, they come in peace.', santa: 'I come with presents.' },
+  hell: { name: 'Hell', line: 'Finally. A neighborhood that knows what it did.', facts: [['Chimneys', 'All of it is chimney'], ['Weather', 'Froze over. That was me.'], ['Coal', 'By request']], mrs: 'You will not need the list, dear. It is all of them.', santa: 'One hundred percent coal. A perfect score.' },
+  heaven: { name: 'Heaven', line: 'They already have everything. I take that personally.', facts: [['Chimneys', 'Gold. Unused.'], ['Weather', 'Perfect. Until now.'], ['List', 'All nice. Suspicious.']], mrs: 'Dear, they want for nothing.', santa: 'Then they will not see it coming.' },
+  elfvillage: { name: 'Elf Village', line: 'They made every present on Earth. They got zero. Fixing it.', facts: [['Chimneys', 'Knee high'], ['Weather', 'Sawdust'], ['Resistance', 'Picket signs']], mrs: 'Dear, they are on strike.', santa: 'Not for long. Somebody made them presents.' },
   northpole: { name: 'North Pole', line: 'The elves gave everyone Christmas. Nobody asked who gives it to them.', facts: [['Chimneys', 'Regulation size'], ['Weather', 'Home'], ['Permission', 'I asked me. I said yes.']], mrs: 'Dear. That is our house.', santa: 'Nobody is above Christmas.' },
   alps: { name: 'The Alps', line: 'Snow already delivered. Not by me. We will see about that.', facts: [['Chimneys', 'Sturdy. We will see.'], ['Weather', 'Competitive'], ['Resistance', 'Cows']], mrs: 'Dear, that is avalanche country.', santa: 'I am avalanche country.' },
   cairo: { name: 'Cairo', line: 'Flat roofs, no chimneys. I have decided there are chimneys.', facts: [['Chimneys', 'Decided'], ['Weather', 'Dry. Suspicious.'], ['Permission', 'Assumed']], mrs: 'Dear, there is no snow to land on.', santa: 'I do not land.' },

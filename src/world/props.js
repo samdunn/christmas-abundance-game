@@ -130,7 +130,7 @@ export async function createProps(ctx) {
     // m keeps clear of walls; tall things also stay out of the walk from the front door to the street
     const clearOf = (x, z, m) => { for (const f of frames) { const dx = x - f.x, dz = z - f.z, lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c; if (Math.abs(lx) < 5.6 + m && Math.abs(lz) < 5.2 + m) return false; if (m > 0.3 && Math.abs(lx) < 1.7 + m * 0.5 && lz > 0 && lz < 11.5) return false; } return true; };
     const occ = (x, z, r) => { for (const o of rec.occ) if ((o[0] - x) ** 2 + (o[1] - z) ** 2 < (o[2] + r) ** 2) return true; return false; };
-    const open = (z, m = 0) => crossD(z) > 4.4 + m, ok = (x, z, r) => open(z, r * 0.6) && clearOf(x, z, r) && !occ(x, z, r), claim = (x, z, r) => rec.occ.push([x, z, r]);
+    const front = chunk.part === 'finale' && chunk.half ? z0 - 47 : 1e9; /* the big house stands across the street there */ const open = (z, m = 0) => crossD(z) > 4.4 + m && Math.abs(z - front) > 11 + m, ok = (x, z, r) => open(z, r * 0.6) && clearOf(x, z, r) && !occ(x, z, r), claim = (x, z, r) => rec.occ.push([x, z, r]);
     const add = (p) => { p.rec = rec; rec.props.push(p); list.push(p); return p; }, jit = (a) => rng.range(-a, a);
     const tint = (hex, a = 0.1) => { const c = lin(hex), k = 1 + jit(a); return [c[0] * k * (1 + jit(a * 0.5)), c[1] * k, c[2] * k * (1 + jit(a * 0.5))]; };
 
@@ -175,6 +175,8 @@ export async function createProps(ctx) {
       const hz = z0 - rng.range(1, 21) - 22 * i; if (rng() < 0.24 && ok(sd * 6.75, hz, 0.35)) one('hydrant', sd * 6.75, hz, rng() * TAU, 1.08, {}, { h: 0.95, r: 0.4 });
     }
     yield; if (has('berm')) for (const sd of [-1, 1]) for (let z = z0 - 2.6; z > z1; z -= rng.range(3.6, 6.2)) if (open(z, 2.4) && rng() < 0.92) { let hit = false; for (const o of rec.occ) if (o[2] > 1 && Math.abs(o[0]) < 6 && o[0] * sd > 0 && Math.abs(o[1] - z) < 3.9) hit = true; if (!hit) add({ kind: 'berm', what: 'snow bank', solid: false, x: sd * 5.25, y: 0, z, h: 0.6, r: 1, parts: [inst('berm', sd * (5.2 + jit(0.12)), -0.02, z, PI / 2 + (rng() < 0.5 ? PI : 0) + jit(0.05), 1, { sx: rng.range(0.7, 1.1), sy: rng.range(0.7, 1.3), sz: rng.range(0.8, 1.2), ph: rng() })] }); }
+
+    if (chunk.part === 'finale') { yield* background(rec, rng, z0, z1, tint, has); return; } // the big house brings its own garden
 
     // front yards
     for (const f of frames) {
@@ -314,7 +316,7 @@ export async function createProps(ctx) {
     return busy;
   }
   function simBody(b, dt) {
-    const i = b.i; b.t += dt; b.vy -= 17 * dt; i.x += b.vx * dt; i.y += b.vy * dt; i.z += b.vz * dt; const w = hyp(b.wx, b.wy, b.wz);
+    const i = b.i; b.t += dt; b.vy -= 17 * dt * (ctx.route?.place?.gravity ?? 1); i.x += b.vx * dt; i.y += b.vy * dt; i.z += b.vz * dt; const w = hyp(b.wx, b.wy, b.wz);
     if (w > 0.01) { _q2.setFromAxisAngle(_v.set(b.wx / w, b.wy / w, b.wz / w), w * dt); i.q.premultiply(_q2); }
     if (i.y < b.rad) { i.y = b.rad; if (b.vy < -1.6) { b.vy *= -b.rest; b.vx *= 0.74; b.vz *= 0.74; const k = b.flat ? 0.5 : 0.8; b.wx *= k; b.wy *= k; b.wz *= k; } else { b.vy = 0; const g = Math.exp(-(b.ice ? 0.75 : b.roll ? 0.85 : 4.5) * dt); b.vx *= g; b.vz *= g; if (b.roll) { b.wx = b.vz / Math.max(0.1, b.rad); b.wz = -b.vx / Math.max(0.1, b.rad); b.wy *= 0.96; if (b.grow) { const k = 1 + Math.min(0.9, hyp(b.vx, b.vz) * dt * 0.09); if (i.sx < b.grow) { i.sx *= k; i.sy *= k; i.sz *= k; b.rad *= k; } } } else { b.wx *= g; b.wy *= g; b.wz *= g; } } }
     put(i); if (i.y <= b.rad + 0.01 && hyp(b.vx, b.vz) < 0.14 && Math.abs(b.vy) < 0.2 && b.t > 0.4) { i.body = null; i.settled = true; return false; } return true;

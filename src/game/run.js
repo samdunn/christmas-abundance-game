@@ -2,10 +2,14 @@
 import * as THREE from 'three';
 import { MEDALS, medalAt } from './medals.js';
 import { GAME } from '../core/name.js';
+import { here } from '../core/soon.js';
 // the way around the world; the last stop opens when all the others have been delivered to
-export const TOUR = [['suburbia', 'Suburbia'], ['paris', 'Paris'], ['tokyo', 'Tokyo'], ['santorini', 'Santorini'], ['australia', 'Australia'], ['boston', 'Boston'], ['newyork', 'New York'], ['northpole', 'North Pole']];
+export const TOUR = [['suburbia', 'Suburbia'], ['paris', 'Paris'], ['tokyo', 'Tokyo'], ['santorini', 'Santorini'], ['australia', 'Australia'], ['boston', 'Boston'], ['newyork', 'New York'], ['hell', 'Hell'], ['heaven', 'Heaven'], ['moon', 'The Moon'], ['elfvillage', 'Elf Village'], ['northpole', 'North Pole']].filter(([id]) => here(id));
+export const FAR = ['hell', 'heaven', 'moon', 'elfvillage']; // not of this world: nobody has to finish these to open the North Pole
 // between two waves, in letters as big as the street
 const WAVES = [[['Some were naughty', 'coal'], ['Now insist', '']], [['More of it', 'They asked for less'], ['Last street', 'Leave nothing unwrapped']], [['Nobody said stop', 'Nobody could'], ['Last street', 'Be generous about it']], [['Again, but louder', 'They were asleep'], ['Last street', 'Finish the glitter']]];
+// two stops where everybody wants the same thing: [block 2, block 4, block 7]
+const ALL = { hell: [['All of them', 'coal'], ['They want more', 'Burn responsibly'], ['Last circle', 'Leave nothing unlit']], heaven: [['All of them were good', 'gift'], ['They have everything', 'Now they have two'], ['Last cloud', 'Leave no halo unwrapped']] };
 const clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, V = THREE.Vector3;
 
 import { createForks } from './fork.js';
@@ -14,7 +18,7 @@ export function createRun(ctx, { line, makePerson, labels, words, chase, slow })
   const RECORDS = GAME.slug + ':places'; let records = {}; try { r.best = +localStorage.getItem(GAME.slug + ':best') || 0; records = JSON.parse(localStorage.getItem(RECORDS) || '{}') || {}; } catch {}
   const START = 48; r.bliss = 0; r.rest = false; r.wave = 0; let left = 0, stop = 0, list = [], medals = {}; // every neighbourhood lasts until sunrise, three quarters of a minute
   const secret = () => { try { return localStorage.getItem(GAME.slug + ':secret') === '1'; } catch { return false; } };
-  const nextStop = (id) => { const seen = (p) => (records[p]?.runs || 0) > 0, i = Math.max(0, TOUR.findIndex((q) => q[0] === id)), ring = [...TOUR.slice(i + 1), ...TOUR.slice(0, i)].filter((q) => q[0] !== 'northpole' || secret() || TOUR.every((p) => p[0] === 'northpole' || p[0] === id || (records[p[0]]?.cheered || 0) > 0)); const q = ring.find((p) => !seen(p[0])) || ring[0]; return { id: q[0], name: q[1] }; };
+  const nextStop = (id) => { const seen = (p) => (records[p]?.runs || 0) > 0, i = Math.max(0, TOUR.findIndex((q) => q[0] === id)), ring = [...TOUR.slice(i + 1), ...TOUR.slice(0, i)].filter((q) => q[0] !== 'northpole' || secret() || TOUR.every((p) => p[0] === 'northpole' || p[0] === id || FAR.includes(p[0]) || (records[p[0]]?.cheered || 0) > 0)); const q = ring.find((p) => !seen(p[0])) || ring[0]; return { id: q[0], name: q[1] }; };
   r.mult = 1; r.big = null; r.boostT = 0; r.level = 0; r.z0 = 0; r.shown = { places: [] };
 
   function talk(ev, data = {}, force) {
@@ -33,7 +37,7 @@ export function createRun(ctx, { line, makePerson, labels, words, chase, slow })
     const verdict = kind === 'big' ? (naughty ? 'wreck' : 'cheer') : right ? (naughty ? 'wreck' : 'cheer') : naughty ? 'wrongGift' : 'wrongCoal';
     let points = 0; r.presents++;
     if (right) {
-      const counts = !!h.mark; /* scenery that a reindeer or the big one takes along is worth points, the combo belongs to the list */ if (counts) { r.combo++; r.bestCombo = Math.max(r.bestCombo, r.combo); r.comboT = 1; r.mult = 1 + Math.min(24, Math.floor(r.combo / 2)); } points = Math.round((naughty ? 1250 : 1000) * r.mult * (h.row ? 1.5 : 1) * (ctx.powers?.scoreMult?.() || 1) * (h.mark && ctx.route.plan.kinds[h.mark.wave]?.mult || 1) / 50) * 50; r.score += points;
+      const counts = !!h.mark; /* scenery that a reindeer or the big one takes along is worth points, the combo belongs to the list */ if (counts) { r.combo++; r.bestCombo = Math.max(r.bestCombo, r.combo); r.comboT = 1; r.mult = 1 + Math.min(24, Math.floor(r.combo / 2)); } points = Math.round((naughty ? 1250 : 1000) * r.mult * (h.row ? 1.5 : 1) * (opts.chain ? 1 + .5 * opts.chain : 1) * (ctx.powers?.scoreMult?.() || 1) * (h.mark && ctx.route.plan.kinds[h.mark.wave]?.mult || 1) / 50) * 50; r.score += points;
       if (kind !== 'big') { const was = r.spirit; r.spirit = Math.min(1, r.spirit + (counts ? .034 : .01) * (h.mark && ctx.route.plan.kinds[h.mark.wave]?.fill || 1)); r.reins = Math.min(1, r.reins + .07); if (was < 1 && r.spirit >= 1) { bus.emit('spirit:full', {}); talk('spiritFull', {}, true); } }
       if (naughty) r.wrecked++; else r.cheered++; stats.windows += naughty ? 2 : 8; stats.confettiKg += naughty ? 4 : 140; if (counts) bus.emit('combo', { n: r.combo, label: lab(r.combo), mult: r.mult }); const md = counts && kind !== 'big' && medalAt(r.combo); if (md) { medals[md.tier] = (medals[md.tier] || 0) + 1; bus.emit('medal', { ...md, n: r.combo }); if (md.tier >= 3 && !opts.quiet) bliss(); }
     } else { r.wrong++; r.score = r.score + 50; points = 50; if (r.combo > 2) bus.emit('combo:lost', { n: r.combo, why: verdict }); r.combo >>= 1; /* half of it: annoying, not the end of the world */ r.mult = 1 + Math.min(24, Math.floor(r.combo / 2)); r.comboT = r.combo ? 1 : 0; r.spirit = Math.max(0, r.spirit - .04); }
@@ -41,15 +45,20 @@ export function createRun(ctx, { line, makePerson, labels, words, chase, slow })
     const power = kind === 'big' ? 1.5 : clamp(1 + r.combo * 0.012, 1, 1.4); const pos = h.chimney.clone();
     try { h.hit(verdict, power); } catch (e) { console.error('house.hit', e); } h.served = true;
     const kindS = verdict === 'cheer' || verdict === 'wrongGift' ? 'cheer' : 'coal';
-    bus.emit('hit', { house: h, kind, verdict, pos, points, combo: r.combo, power, word: words?.[verdict]?.length ? ctx.rng.pick(words[verdict]) : '' }); if (listed) count(h, right ? 1 : 2);
+    bus.emit('hit', { house: h, kind, verdict, pos, points, combo: r.combo, power, chain: opts.chain || 0, word: opts.word || (words?.[verdict]?.length ? ctx.rng.pick(words[verdict]) : '') }); if (listed) count(h, right ? 1 : 2);
     if (!opts.quiet) {
       if (!r.biggest || r.combo >= r.biggest.combo) r.biggest = { name: h.info.name, verdict, combo: r.combo };
       const d = Math.max(0, r.sleigh.pos.z - pos.z); const near = clamp(1.25 - d / 95, .25, 1); chase.shake((right ? .3 + power * .13 : .3) * near); chase.punch(.25 * power * near); ctx.post?.kick?.({ shake: 0, flash: .045 * power * near, chroma: .3 * near, punch: .3 * near });
       if (t - stop > .7) { stop = t; slow(.55, .07 + power * .02); } /* a hit is felt, a row of hits must not turn into slow motion */ ctx.hero?.near?.(kindS, near * power);
       const data = { name: h.info.name, reason: h.info.reason, combo: r.combo, place: r.placeName, naughty }; const c = r.combo;
-      if (c === 5 || c === 10 || c === 20) talk('combo' + c, data, true); else if (verdict === 'wreck') talk('wreck', data); else if (verdict === 'cheer') talk(power > 1.4 && ctx.rng() < .4 ? 'cheerBig' : 'cheer', data); else talk(verdict, data, true);
+      if (c === 5 || c === 10 || c === 20) talk('combo' + c, data, true); else if (FAR.includes(r.place) && (verdict === 'wreck' || verdict === 'cheer') && ctx.rng() < .6) talk(verdict + ':' + r.place, data); else if (verdict === 'wreck') talk('wreck', data); else if (verdict === 'cheer') talk(power > 1.4 && ctx.rng() < .4 ? 'cheerBig' : 'cheer', data); else talk(verdict, data, true);
     }
     return verdict;
+  }
+  // something that is not on the list (game/extras.js): points and a step up in the combo
+  function bonus(base) {
+    r.combo++; r.bestCombo = Math.max(r.bestCombo, r.combo); r.comboT = 1; r.mult = 1 + Math.min(24, Math.floor(r.combo / 2)); const p = Math.round(base * r.mult * (ctx.powers?.scoreMult?.() || 1) / 50) * 50; r.score += p; r.reins = Math.min(1, r.reins + .2);
+    const was = r.spirit; r.spirit = Math.min(1, r.spirit + .08); if (was < 1 && r.spirit >= 1) { bus.emit('spirit:full', {}); talk('spiritFull', {}, true); } bus.emit('combo', { n: r.combo, label: lab(r.combo), mult: r.mult }); const md = medalAt(r.combo); if (md) { medals[md.tier] = (medals[md.tier] || 0) + 1; bus.emit('medal', { ...md, n: r.combo }); if (md.tier >= 3) bliss(); } return p;
   }
   // CHRISTMAS ABUNDANCE: the whole street goes gold and time takes a breath, seen from where he always flies. The markers stay, throwing goes on
   function bliss() {
@@ -61,6 +70,7 @@ export function createRun(ctx, { line, makePerson, labels, words, chase, slow })
     while (flood.n < flood.of && flood.t > .05 + flood.n * (1.25 / flood.of)) { const i = flood.n++, side = i % 2 ? 1 : -1; ctx.fx?.cheerBurst?.(new V(clamp(S.x * .3, -5, 5) + side * (7 + (i * 5) % 11), 5 + (i % 3) * 3, S.z - 52 + i * (26 / flood.of)), { power: 2.2, floorY: 0, full: true }); }
     if (flood.n >= flood.of) flood = null;
   }
+  const thumbs = () => ctx.input?.mode === 'touch';
   // one house is settled: 1 delivered, 2 the wrong thing, 3 missed. Nine blocks, and a block without a mistake is a small win on the way
   function count(h, s) {
     const T = r.tally, m = h.mark; if (!m || T.blocks[m.block][m.i]) return; T.blocks[m.block][m.i] = s; T.done++; if (s === 1) T.hit++; else if (s === 2) T.wrong++; else T.missed++; bus.emit('tally', { house: h, state: s, ...m });
@@ -68,12 +78,12 @@ export function createRun(ctx, { line, makePerson, labels, words, chase, slow })
   }
   // three parts without a break between them, then sunrise and the next place
   function waves(realDt) {
-    const R = ctx.route, S = r.sleigh.pos; r.guides = R.ahead(18, true); r.guide = r.lock || null; pour(realDt); if (!R.plan.on) return;
+    const R = ctx.route, S = r.sleigh.pos; r.guides = R.ahead(18, true); { const x = ctx.extras?.guides(); if (x?.length) r.guides = r.guides.concat(x); } r.guide = r.lock || null; pour(realDt); if (!R.plan.on) return;
     if (left) { left += realDt; if (left > .8 && !chase.hero.on) finish(true); return; }
-    const b = R.blockAt(S.z - 105); if (b > r.at) { r.at = b; const w = 1 + Math.floor(b / 3), W = WAVES[Math.min(r.stage, 3)]; if (b === 1) { if (!r.stage) bus.emit('wave', { wave: 1, big: W[0][0], sub: 'coal' }); talk('firstCoal', {}, true); } else if (b % 3 === 0) { if (b && !R.plan.forks) bus.emit('wave', { wave: w, big: WAVES[Math.max(1, Math.min(r.stage, 3))][w - 2][0], sub: WAVES[Math.max(1, Math.min(r.stage, 3))][w - 2][1] }); r.wave = w; } }
+    const b = R.blockAt(S.z - 105); if (b > r.at) { r.at = b; const w = 1 + Math.floor(b / 3), W = WAVES[Math.min(r.stage, 3)], A = ALL[r.place]; if (b === 1) { if (A) bus.emit('wave', { wave: 1, big: A[0][0], sub: A[0][1] }); else { if (!r.stage) bus.emit('wave', { wave: 1, big: W[0][0], sub: 'coal' }); talk('firstCoal', {}, true); } } else if (b % 3 === 0) { if (b && !R.plan.forks) { const q = A ? A[w - 1] : WAVES[Math.max(1, Math.min(r.stage, 3))][w - 2]; bus.emit('wave', { wave: w, big: q[0], sub: q[1] }); } r.wave = w; } else if (b === R.BLOCKS - 1 && R.finale.ready(r.place)) { bus.emit('wave', { wave: 3, big: R.finale.title(r.place).big, sub: R.plan.per + ' chimneys' }); talk(['hell', 'heaven', 'northpole'].includes(r.place) ? 'finale:' + r.place : 'finale', {}, true); } }
     // the way to the first house is a short sprint
     r.sprint = r.at < 0 || !r.tally.done && R.ahead(1)[0]?.chimney.z < S.z - 96;
-    const T = r.tally; if ((T.done >= T.total || (R.plan.built >= R.BLOCKS && !R.ahead(1, true).length)) && !r.big) { r.timeLeft = 0; left = .01; r.perfect = T.hit === T.total; if (r.perfect) r.score += 1e6; bus.emit('wave:end', { wave: r.wave, last: true, perfect: r.perfect }); heroMoment(); if (r.perfect) bus.emit('say', { who: 'santa', text: '*Every single one.* Sun, go back to bed.', pri: 3 }); else talk('placeDone', { place: r.placeName }, true); }
+    const T = r.tally; if ((T.done >= T.total || (R.plan.built >= R.BLOCKS && !R.ahead(1, true).length)) && !r.big) { if (R.plan.end != null && S.z > R.plan.end - 16) { r.sprint = true; return; } /* over the roof of the big house first: it goes off behind him */ r.timeLeft = 0; left = .01; r.perfect = T.hit === T.total; if (r.perfect) r.score += 1e6; bus.emit('wave:end', { wave: r.wave, last: true, perfect: r.perfect }); heroMoment(); if (r.perfect) bus.emit('say', { who: 'santa', text: '*Every single one.* Sun, go back to bed.', pri: 3 }); else talk('placeDone', { place: r.placeName }, true); }
   }
   // sunrise. The only time the camera leaves the sleigh: everything he delivered goes off once more behind him while he does not look. It always means: done
   function heroMoment() {
@@ -99,7 +109,7 @@ export function createRun(ctx, { line, makePerson, labels, words, chase, slow })
     const ev = { snowman: 'splatSnowman', car: 'splatCar', tree: 'splatTree', person: 'splatPerson', yard: 'splatYard' }[what] || 'splatStreet'; if (ctx.rng() < .6) talk(ev, { what });
   }
   function flip() {
-    const z = r.sleigh.pos.z; const c = ctx.route.upcoming(12).filter((h) => { const d = z - h.chimney.z; return h.mark && h !== r.guide && d > 80 && d < 140; }); if (!c.length || r.stage + r.wave < 4) return false; const h = ctx.rng.pick(c), n = !h.info.naughty; const p = makePerson(ctx.rng, n, h.info.name); h.info.naughty = n; h.info.reason = p.reason; try { h.setNaughty?.(n, true); } catch (e) { console.error(e); }
+    const z = r.sleigh.pos.z; const c = ctx.route.upcoming(12).filter((h) => { const d = z - h.chimney.z; return h.mark && !h.mark.finale && !h.link && h !== r.guide && d > 80 && d < 140; }); if (!c.length || r.stage + r.wave < 4 || ctx.route.place?.naughty) return false; const h = ctx.rng.pick(c), n = !h.info.naughty; const p = makePerson(ctx.rng, n, h.info.name); h.info.naughty = n; h.info.reason = p.reason; try { h.setNaughty?.(n, true); } catch (e) { console.error(e); }
     bus.emit('list:flip', { house: h, naughty: n }); talk(n ? 'flipToNaughty' : 'flipToNice', { name: h.info.name, reason: h.info.reason }, true); return true;
   }
   function finish(done = false) {
@@ -118,8 +128,8 @@ export function createRun(ctx, { line, makePerson, labels, words, chase, slow })
     r.ended = false; t += dt; r.time = t;
     waves(realDt); if (!r.active) return;
     if (r.big) updateBig(dt, realDt); /* sunrise is not a clock: it comes with the last house. What is left of the night, in seconds, for everybody who asks */ r.eta = damp(r.eta, r.tally.done / r.tally.total, 1.4, dt); r.timeLeft = left ? 0 : Math.max(.5, START * (1 - r.eta));
-    r.level = r.stage + Math.max(0, r.wave - 1); r.speed = damp(r.speed, 21.5 + r.eta * 8.5 + Math.min(5, r.stage), 1.5, dt);
-    if (!r.big && !chase.hero.on) { r.comboT -= dt / 3; if (r.comboT <= 0 && r.combo > 0) { if (r.combo > 3) { bus.emit('combo:lost', { n: r.combo, why: 'slow' }); talk('comboLost', { combo: r.combo }); } r.combo = 0; r.mult = 1; r.comboT = 0; } r.comboT = Math.max(0, r.comboT); }
+    r.level = r.stage + Math.max(0, r.wave - 1); r.speed = damp(r.speed, thumbs() ? 18.3 + r.eta * 6 + Math.min(3, r.stage * .6) : 21.5 + r.eta * 8.5 + Math.min(5, r.stage), 1.5, dt); // thumbs on glass need longer than a mouse: a sixth slower at the start, a fifth at the end
+    if (!r.big && !chase.hero.on) { r.comboT -= dt / (thumbs() ? 3.6 : 3); if (r.comboT <= 0 && r.combo > 0) { if (r.combo > 3) { bus.emit('combo:lost', { n: r.combo, why: 'slow' }); talk('comboLost', { combo: r.combo }); } r.combo = 0; r.mult = 1; r.comboT = 0; } r.comboT = Math.max(0, r.comboT); }
     r.dawn = damp(r.dawn, left && r.perfect ? 0 /* all of them: the sun turns around and goes back to bed */ : Math.pow(clamp(1 - r.timeLeft / 30, 0, 1), 1.35) * .92, 2.4, realDt);
     if (r.timeLeft < 9 && !lowSaid) { lowSaid = true; talk('lowTime', {}, true); bus.emit('time:low', {}); } if (r.timeLeft > 16) lowSaid = false;
     flipIn -= dt; if (flipIn <= 0) flipIn = flip() ? 13 + ctx.rng() * 9 : 1.2;
@@ -132,5 +142,5 @@ export function createRun(ctx, { line, makePerson, labels, words, chase, slow })
     const ask = !!ctx.input?.rein && r.active && !chase.hero.on; if (!ask) spent = false; const on = ask && !spent && r.reins > .02; if (on) { r.reins = Math.max(0, r.reins - rd / 2.3); if (!r.reins) spent = true; } else if (r.active) r.reins = Math.min(1, r.reins + rd * .045);
     if (on !== r.reined) { r.reined = on; bus.emit('reins', { on }); } r.pull = damp(r.pull || 0, on ? 1 : 0, on ? 15 : 8, rd); if (r.pull < .002) r.pull = 0; r.slowBy = 1 - .58 * r.pull;
   }
-  return { onward, start, update, resolve, big, talk, flip, finish, heroMoment, get t() { return t; } };
+  return { onward, start, update, resolve, bonus, big, talk, flip, finish, heroMoment, get t() { return t; } };
 }

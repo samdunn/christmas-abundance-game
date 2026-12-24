@@ -233,7 +233,7 @@ void main(){
       else if (!C.burst) {
         C.burst = true; const p = new V3(C.x, 3, C.z); ctx.fx?.cheerBurst?.(p, { power: 2.4, floorY: 0 }); ctx.fx?.shockwave?.(new V3(C.x, .4, C.z), { radius: 58, color: 0xffd36b, power: 2 }); ctx.fx?.burst?.('present', p, { n: q0 ? 7 : 14, speed: 24 }); shock(C.x, 1, C.z, 62, 2.2); ctx.chase?.shake?.(.75); ctx.chase?.punch?.(1); ctx.post?.kick?.({ flash: .35, chroma: .45, punch: .6 }); flash(C.x, 6, C.z, 20, GOLD, 3, .4); flash(C.x, 8, C.z, 30, c, 2.4, .7, CELL.spark); spray(4, 120, C.x, 4, C.z, 34, null, .8, .34, 2.6, 0, 1.4, 9); spray(0, 120, C.x, 4, C.z, 42, null, 2, .3, 2.2, 0, 1.6, 6); sfx('cheerBoom', { pos: p, power: 1.6 });
         // Comet does not read the list: everybody on this block was good
-        let i = 0; for (const h of gather(-8, 400, C.x, C.z, 50)) { if (h.info.naughty) { try { h.setNaughty?.(false, false); } catch (e) { console.error(e); } h.info.naughty = false; } claim(h, 'gift', .1 + i * .07); later(.06 + h._pd / 95, h); if (++i > 13) break; }
+        const coal = !!ctx.route?.place?.naughty?.(); /* except where the place itself says otherwise */ let i = 0; for (const h of gather(-8, 400, C.x, C.z, 50)) { if (h.info.naughty && !coal) { try { h.setNaughty?.(false, false); } catch (e) { console.error(e); } h.info.naughty = false; } claim(h, coal ? 'coal' : 'gift', .1 + i * .07); later(.06 + h._pd / 95, h); if (++i > 13) break; }
       } else if (w > 3) C.on = false;
     }
   }

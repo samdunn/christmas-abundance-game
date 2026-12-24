@@ -10,6 +10,7 @@ import { createRun } from './game/run.js';
 import { createGarage } from './game/garage.js';
 import { santaId, santaOf } from './hero/santas.js';
 import { createToss } from './game/toss.js';
+import { createExtras } from './game/extras.js';
 import { createRoute } from './world/route.js';
 import { stubHouses } from './world/stub-houses.js';
 import { GAME } from './core/name.js';
@@ -79,7 +80,7 @@ async function boot() {
   if (!hero) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 4.6), new THREE.MeshStandardMaterial({ color: 0xc81e24, roughness: .4 })); m.castShadow = true; scene.add(m); ctx.hero = { update() { const S = ctx.run.sleigh; m.position.copy(S.pos); m.rotation.set(S.pitch, S.yaw, S.bank); }, stub: true }; }
   route = ctx.route = await createRoute(ctx, { makePerson, suburb: houses || stubHouses }); route.behind = 46; await mark('route');
   ctx.residents = await opt('residents', () => import('./world/residents.js'), (m) => m.createResidents(ctx)); await mark('residents');
-  run = ctx.game = createRun(ctx, { line: L.line, makePerson, labels: L.COMBO_LABELS, words: L.HIT_WORDS, chase, slow: ctx.slow }); ctx.aim = createAim(ctx); toss = ctx.toss = createToss(ctx, run);
+  run = ctx.game = createRun(ctx, { line: L.line, makePerson, labels: L.COMBO_LABELS, words: L.HIT_WORDS, chase, slow: ctx.slow }); ctx.aim = createAim(ctx); toss = ctx.toss = createToss(ctx, run); ctx.extras = createExtras(ctx, run);
   ctx.powers = await opt('powers', () => import('./game/powers.js'), (m) => m.createPowers(ctx)); await mark('powers');
   ctx.audio = await opt('audio', () => import('./audio/audio.js'), (m) => m.createAudio(ctx)); await mark('audio'); ctx.hud = await opt('hud', () => import('./ui/hud.js'), (m) => m.createHud(ctx)); ctx.combo = await opt('combo', () => import('./ui/combo.js'), (m) => m.createCombo(ctx)); await mark('hud');
   ctx.forks = Q.get('forks') !== '0'; title = await opt('title', () => import('./ui/title.js'), (m) => m.createTitle(ctx, { onStart: () => { const n = run.onward(pick); if (n) openBriefing(n); else start(); } })); ctx.bus.on('run:start', () => { if (!later) { later = true; safe('blur', () => ctx.warmer?.linkPost(true)); setTimeout(() => ctx.warmer?.drawPost(true).catch((e) => console.warn('blur', e)), 1100); setTimeout(() => loadEndcard().then(() => loadBriefing()).then((b) => b?.warm?.()), 4000); } });
@@ -91,6 +92,7 @@ async function boot() {
   try { ctx.hero?.update?.(1 / 60); chase.update(1 / 60, 1 / 60); await Promise.all([warm(ctx, { onProgress: (k) => window.__load?.warm(k) }), ctx.hud?.rehearse?.(ctx.quality ? 5 : 3), ctx.combo?.rehearse?.()]); } catch (e) { console.warn('warm', e); } await mark('shaders'); last = performance.now();
   if (Q.has('auto') || Q.has('play')) { start(); if (Q.has('auto')) setAuto(true, +(Q.get('skill') || 1)); }
   const skip = +(Q.get('t') || 0); if (skip) { for (let i = 0; i < skip * 60; i++) step(1 / 60); } frozen = Q.has('freeze');
+  if (!Q.has('place')) ctx.calm().then(() => route.finale.load(route.places[0], 10)); // the other stops build theirs behind the white snow
   window.__ready = true; requestAnimationFrame(loop); requestAnimationFrame(() => requestAnimationFrame(() => window.__load?.done()));
 }
 const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 6000 }) : setTimeout(fn, 2500));
@@ -99,7 +101,7 @@ let placesP = null; const addPlaces = () => placesP ||= opt('places', () => impo
 // for work that can wait: goes on only while nobody is flying, in a quiet moment of the page
 ctx.calm = () => new Promise((r) => { const go = () => (mode === 'title' || mode === 'end') && !document.hidden && window.__shown ? (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 1500 }) : setTimeout(r, 60)) : setTimeout(go, 500); go(); });
 let later = false, endP = null; const loadEndcard = () => endP ||= opt('endcard', () => import('./ui/endcard.js'), (m) => m.createEndcard(ctx, { onAgain: () => start() })).then((e) => (endcard = e));
-let briefP = null; const loadBriefing = () => briefP ||= addPlaces().then(() => opt('briefing', () => import('./ui/briefing.js'), (m) => m.createBriefing(ctx, { onPick: deliver, onBack: () => { briefing?.hide?.(); toTitle(); } }))).then((b) => (briefing = b));
+let briefP = null; const loadBriefing = () => briefP ||= addPlaces().then(() => opt('briefing', () => import('./ui/briefing.js'), (m) => m.createBriefing(ctx, { onPick: deliver, onBack: () => { briefing?.hide?.(); toTitle(); } }))).then((b) => (ctx.globe = briefing = b));
 // pause: the world stands still, the menu lies on top of the last picture
 Object.defineProperty(ctx, 'mode', { get: () => mode, configurable: true }); let halted = false; const pauseMenu = createPause(ctx, { onResume: () => hold(false), onRestart: () => { hold(false, true); mode = 'title'; start(); }, onPlaces: () => { hold(false, true); openBriefing('pause'); }, onQuit: () => { hold(false, true); toTitle(); } });
 function hold(b, quiet) { if (b === !!ctx.paused || (b && (mode !== 'run' || ctx.run.over))) return; ctx.paused = b; halted = false; if (b) { pauseMenu.show(); ctx.audio?.freeze?.(true); } else { pauseMenu.hide(); ctx.audio?.freeze?.(false); input.takeDrag(); if (!quiet) ctx.slow(.12, 1.5, .45); } }
@@ -117,7 +119,7 @@ let last = 0, frozen = false, acc = 0, slowFrames = 0, fastFrames = 0; const ft 
 function step(rd) {
   const ts = timeScale(rd) * (mode === 'run' ? ctx.settings.pace * (ctx.run.slowBy || 1) : 1); ctx.timeScale = ts; const dt = rd * ts; ctx.dt = dt; ctx.realDt = rd; ctx.time += dt; ctx.realTime += rd;
   input.poll?.(); if (auto.on && (mode !== 'end')) safe('auto', () => attractToss(dt));
-  safe('run', () => run.update(dt, rd)); safe('flight', () => flight.update(dt, input)); safe('route', () => route.update(dt)); safe('aim', () => { ctx.aim.update(rd); if (auto.on && mode === 'run' && ctx.route.plan.on) ctx.aim.auto(rd, auto.skill, (k) => toss.toss(k)); }); safe('toss', () => toss.update(dt, input)); safe('powers', () => ctx.powers?.update?.(dt));
+  safe('run', () => run.update(dt, rd)); safe('flight', () => flight.update(dt, input)); safe('route', () => route.update(dt)); safe('extras', () => ctx.extras.update(dt)); safe('aim', () => { ctx.aim.update(rd); if (auto.on && mode === 'run' && ctx.route.plan.on) ctx.aim.auto(rd, auto.skill, (k) => toss.toss(k)); }); safe('toss', () => toss.update(dt, input)); safe('powers', () => ctx.powers?.update?.(dt));
   safe('hero', () => ctx.hero?.update?.(dt)); safe('camera', () => chase.update(dt, rd)); safe('window', () => updateWindow(ctx, rd)); safe('sky', () => ctx.sky?.update?.(dt, ctx)); safe('ground', () => ctx.ground?.update?.(dt)); safe('props', () => ctx.props?.update?.(dt)); safe('residents', () => ctx.residents?.update?.(dt));
   for (const k in ctx.fx.parts) safe('fx.' + k, () => ctx.fx.parts[k]?.update?.(dt)); odd = !odd; if (!ctx.shed) safe('audio', () => ctx.audio?.update?.(dt)); else if (odd) safe('audio', () => ctx.audio?.update?.(dt * 2)); safe('hud', () => ctx.hud?.update?.(dt)); safe('combo', () => ctx.combo?.update?.(rd)); safe('title', () => title?.update?.(dt)); safe('endcard', () => endcard?.update?.(dt));
   safe('mood', () => ctx.post?.mood?.({ bay: Math.min(1, ctx.run.combo / 14 + (ctx.run.big ? .6 : 0)), dawn: ctx.run.dawn, slow: 1 - ts, speed: THREE.MathUtils.clamp((ctx.run.speed - 24) / 30, 0, 1) + ctx.run.sleigh.boost * .5, dof: chase.hero.on ? 1 : 0, focus: chase.hero.focus }));

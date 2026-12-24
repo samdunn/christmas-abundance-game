@@ -13,7 +13,7 @@ const WRAP = [[C.red, C.white], [C.white, C.red], [C.green, C.gold], [C.green, C
 
 export function createCheer(ctx) {
   const Q0 = Math.max(0, Math.min(2, ctx.quality ?? 2)); const root = new THREE.Group(); root.name = 'cheer'; root.matrixAutoUpdate = false; ctx.scene.add(root);
-  const shared = { uTime: { value: 0 }, uClr /* 1 while flying: paper in front of the lens shrinks away so the next house stays readable, 0 in hero shots */, uTimeB: { value: 0 }, uViewH: uWinH, uPal: { value: PAL }, uWind: { value: new THREE.Vector2(.55, .3) }, uNoise: { value: bakeNoise() },
+  const shared = { uTime: { value: 0 }, uClr /* 1 while flying: paper in front of the lens shrinks away so the next house stays readable, 0 in hero shots */, uTimeB: { value: 0 }, uGrav: { value: 1 }, uViewH: uWinH, uPal: { value: PAL }, uWind: { value: new THREE.Vector2(.55, .3) }, uNoise: { value: bakeNoise() },
     uMoon: { value: new THREE.Vector3(-.5, .8, .33).normalize() }, uMoonC: { value: new THREE.Color(.62, .78, 1.25) }, uAmb: { value: new THREE.Color(.20, .26, .48) } };
   const pickQ = (a) => a[Q0]; usePack(Q0 === 0);
   const S = {
@@ -32,7 +32,8 @@ export function createCheer(ctx) {
   };
   let clockB = 0; const list = Object.values(S); const vp = new THREE.Vector2();
   S.confetti.mesh.onBeforeRender = (r) => { const rt = r.getRenderTarget(); shared.uViewH.value = rt ? rt.height : r.getDrawingBufferSize(vp).y; };
-  const amt = () => [.4, .78, 1][Math.max(0, Math.min(2, ctx.quality ?? Q0))] * (ctx.settings?.glitter ?? 1) * (1 - .18 * (ctx.shed || 0)); // how much to throw; capacity is fixed at creation
+  const airy = () => .3 + .7 * Math.min(1, ctx.route?.place?.gravity ?? 1); // where things hang in the air longer, fewer of them make the same picture
+  const amt = () => [.4, .78, 1][Math.max(0, Math.min(2, ctx.quality ?? Q0))] * (ctx.settings?.glitter ?? 1) * (1 - .18 * (ctx.shed || 0)) * (Q0 ? airy() : 1); // how much to throw; capacity is fixed at creation
   let thin = 1, thinT = -9; const N = (n) => Math.max(1, Math.round(n * amt() * (Math.abs((ctx.realTime ?? 0) - thinT) < .5 ? thin : 1)));
   // many bursts at once (the big one, the comet, a street of cheer) get thinner one by one, so the sum stays what a phone can draw
   const liveQ = (a) => a[Math.max(0, Math.min(2, ctx.quality ?? Q0))]; // the safety net may lower the quality during play
@@ -173,7 +174,7 @@ export function createCheer(ctx) {
   const night = new THREE.Color(.20, .26, .48), sunup = new THREE.Color(.62, .50, .50);
   function update() { { const w = ctx.chase?.hero?.on || ctx.run?.big ? 0 : 1; shared.uClr.value += (w - shared.uClr.value) * Math.min(1, (ctx.realDt || .016) * 5); }
     const dt = ctx.dt || 0; clockB += dt + Math.max(0, (ctx.realDt || dt) - dt) * .85; // clock B hardly notices slow motion
-    shared.uTime.value = ctx.time; shared.uTimeB.value = clockB; shared.uAmb.value.copy(night).lerp(sunup, Math.min(1, ctx.run?.dawn || 0)); for (const s of list) s.update(ctx.time, clockB);
+    shared.uTime.value = ctx.time; shared.uTimeB.value = clockB; shared.uGrav.value = .6 + .4 * (ctx.route?.place?.gravity ?? 1); shared.uAmb.value.copy(night).lerp(sunup, Math.min(1, ctx.run?.dawn || 0)); for (const s of list) s.update(ctx.time, clockB);
   }
   { const real = ctx.time; ctx.time = -5e4; const o = new THREE.Vector3(0, 9, 0); for (let i = 0; i < 3; i++) { cheerBurst(o); glitterJet(o, UP); shockwave(o); snowPuff(o); sparkle(o); } ctx.time = real; recent.length = 0; for (const s of list) s.ring.forget(); }
   update();

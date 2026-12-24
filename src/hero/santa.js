@@ -130,7 +130,7 @@ function makeMat(name, det, env) {
  rv = normalMatrix * mat3(skinMatrix);
 #endif
  vRx = rv[0]; vRy = rv[1]; vRz = rv[2]; }
-      { float fl = _pbr.a * uFlut, ph = dot(position, vec3(9., 3., 7.)); transformed += fl * vec3(sin(uTime*10.7 + ph + position.y*21.), .55*sin(uTime*13.1 + ph*1.3 + position.y*17.), .7*sin(uTime*8.3 - ph + position.y*24.)); }`);
+      { float fl = _pbr.a * uFlut${name === 'gear' ? ' * 0.' : lite ? ' * step(.5, abs(aKind - 3.))' : ''}, ph = dot(position, vec3(9., 3., 7.)); transformed += fl * vec3(sin(uTime*10.7 + ph + position.y*21.), .55*sin(uTime*13.1 + ph*1.3 + position.y*17.), .7*sin(uTime*8.3 - ph + position.y*24.)); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vPbr; varying vec3 vRest; varying vec3 vRestN; varying vec3 vRx; varying vec3 vRy; varying vec3 vRz; uniform sampler2D uDet; uniform float uFill; uniform vec3 uRim, uKey, uBack, uMoon; uniform float uMoonK; float sDet; vec3 sGrad;
       void triDet(){ vec3 n = normalize(vRestN), w = pow(abs(n), vec3(4.)); w /= w.x + w.y + w.z; vec3 q = vRest * ${K.sc.toFixed(1)}; vec3 a = texture2D(uDet, q.zy).rgb, b = texture2D(uDet, q.xz).rgb, c = texture2D(uDet, q.xy + .37).rgb;
@@ -138,7 +138,7 @@ function makeMat(name, det, env) {
       .replace('#include <color_fragment>', `#include <color_fragment>\n triDet(); diffuseColor.rgb *= 1. + (sDet - .5) * ${(K.col * 2).toFixed(2)} * (1. - vPbr.g) * smoothstep(.13, .3, vPbr.r);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vPbr.r + (sDet - .5) * .25 * step(.15, vPbr.r), .04, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vPbr.g;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal = normalize(normal - (vRx*sGrad.x + vRy*sGrad.y + vRz*sGrad.z) * ${(K.bump * 2).toFixed(2)} * (1. - vPbr.g) * smoothstep(.13, .3, vPbr.r));`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uFill * ${num(K.fill)};${name === 'skin' ? ' totalEmissiveRadiance += diffuseColor.rgb * vec3(.10,.022,.012);' : ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uFill * ${num(K.fill)};${name === 'skin' ? ' totalEmissiveRadiance += diffuseColor.rgb * vec3(.10,.022,.012);' : name === 'gear' || lite ? ` totalEmissiveRadiance += diffuseColor.rgb * vPbr.a * 2.6${lite ? ' * step(abs(vKind - 3.), .5)' : ''};` /* gear does not blow in the wind: there the fourth number is how much it glows */ : ''}`)
       .replace('#include <opaque_fragment>', `{ vec3 V_ = normalize(vViewPosition); float fr = pow(1. - saturate(dot(normal, V_)), 2.6), nm = 1. - metalnessFactor; vec3 alb = diffuseColor.rgb;
         float k = saturate(dot(normal, vec3(-.42, .56, .71)) * .72 + .28); outgoingLight += alb * nm * uKey * k * k;   // his own soft key, always from the camera's upper left
         float b1 = smoothstep(.15, 1., dot(normal, vec3(.80, .42, -.43))) + .8 * smoothstep(.2, 1., dot(normal, vec3(-.86, .30, -.41))); outgoingLight += (alb * .8 + .10) * uBack * b1 * (.35 + .65 * vPbr.b);
@@ -190,6 +190,12 @@ function makeList() {
   const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.visible = false; m.castShadow = true; m.userData.u = un; return m;
 }
 
+// the space helmet: nearly nothing in the middle, bright at the rim, with the sky in it
+function makeGlass(env) {
+  const m = new THREE.MeshStandardMaterial({ name: 'santa_glass', color: 0xdcebff, roughness: .05, metalness: 0, transparent: true, depthWrite: false, envMap: env, envMapIntensity: 2.4 });
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float fr = pow(1. - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.4); vec3 spec = reflectedLight.directSpecular + reflectedLight.indirectSpecular; float s = max(spec.r, max(spec.g, spec.b)); outgoingLight = spec + vec3(.62, .82, 1.) * fr * .8; diffuseColor.a = saturate(.03 + fr * .62 + s * .9); }\n#include <opaque_fragment>`); }; return m;
+}
+
 /* ================================================================ */
 let envT = null, detT = null; // painted once, shared by every Santa
 // id: one of santas.js. strict: no falling back to the classic one when his file does not come
@@ -199,10 +205,10 @@ export async function createSanta(ctx, id = santaId(ctx), strict = false) { id =
   let env = null; try { env = envT ||= envTexture(ctx.renderer); } catch (e) { console.warn('santa env', e); }
   const B = {}, meshes = []; root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); else if (o.isBone) B[o.name] = o; });
   const lead = meshes.find((m) => m.userData.light), kind = (m) => m.name.replace('santa_', ''); for (const m of meshes) { m.castShadow = !lead; m.receiveShadow = Q > 0; m.frustumCulled = false; }
-  if (Q || !lead) { const det = detT ||= detailTextures(); for (const m of meshes) { const mn = kind(m); m.material = makeMat(mn, det[mn], env); if (lead && m !== lead) m.geometry.setDrawRange(0, m.userData.main); } if (lead) lightShadow(lead, lead.userData.main, lead.userData.light); }   // one light list draws the shadow of all the parts
+  if (Q || !lead) { const det = detT ||= detailTextures(); for (const m of meshes) { const mn = kind(m); m.material = mn === 'glass' ? makeGlass(env) : makeMat(mn, det[mn], env); if (lead && m !== lead) m.geometry.setDrawRange(0, m.userData.main); } if (lead) lightShadow(lead, lead.userData.main, lead.userData.light); }   // one light list draws the shadow of all the parts
   else {                                                           // phones: all the cloths in one draw, every point knows which one it is
-    const g = lead.geometry, ix = [], k = new Float32Array(g.attributes.position.count); for (const m of meshes) { const a = m.geometry.index.array, w = KINDS.indexOf(kind(m)); for (let i = 0; i < m.userData.main; i++) { ix.push(a[i]); k[a[i]] = w; } } const main = ix.length, a = g.index.array; for (let i = lead.userData.main; i < a.length; i++) ix.push(a[i]);
-    g.setIndex(new THREE.BufferAttribute(Uint16Array.from(ix), 1)); g.setAttribute('aKind', new THREE.BufferAttribute(k, 1)); for (const m of meshes) if (m !== lead) m.removeFromParent(); meshes.length = 0; meshes.push(lead); lead.material = makeMat('lite', null, env); lightShadow(lead, main, lead.userData.light);
+    const g = lead.geometry, ix = [], k = new Float32Array(g.attributes.position.count); for (const m of meshes) { if (kind(m) === 'glass') continue; const a = m.geometry.index.array, w = KINDS.indexOf(kind(m)); for (let i = 0; i < m.userData.main; i++) { ix.push(a[i]); k[a[i]] = w; } } const main = ix.length, a = g.index.array; for (let i = lead.userData.main; i < a.length; i++) ix.push(a[i]);
+    g.setIndex(new THREE.BufferAttribute(Uint16Array.from(ix), 1)); g.setAttribute('aKind', new THREE.BufferAttribute(k, 1)); for (const m of meshes) if (kind(m) === 'glass') { m.material = makeGlass(env); m.geometry.setDrawRange(0, m.userData.main); } else if (m !== lead) m.removeFromParent(); const glass = meshes.filter((m) => kind(m) === 'glass'); meshes.length = 0; meshes.push(lead, ...glass); lead.material = makeMat('lite', null, env); lightShadow(lead, main, lead.userData.light);
   }
   root.updateMatrixWorld(true); const R = {}, L0 = {}; for (const n in B) { R[n] = B[n].getWorldPosition(new THREE.Vector3()); root.worldToLocal(R[n]); L0[n] = B[n].position.clone(); }
   const grip = (n, x) => { const o = new THREE.Object3D(); o.name = 'grip' + n; o.position.set(x, -.048, 0); B['hand' + n].add(o); return o; }; const handL = grip('L', -.115), handR = grip('R', .115);

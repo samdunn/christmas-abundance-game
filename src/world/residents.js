@@ -49,6 +49,8 @@ Object.assign(P, {
 for (const k in P) { const o = P[k], n = Object.keys(o); P[k] = { all: Float32Array.from(Object.keys(CH), (c) => o[c] ?? BASE[c] ?? 0), i: Uint8Array.from(n, (c) => CH[c]), v: Float32Array.from(n, (c) => o[c]) }; } // pose() copies all, add() only what the pose names
 const SKINS = ['#e8ac86', '#f0bc9c', '#c98a62', '#a9673f', '#7f4a2d', '#f3c7a6', '#5f3722'];
 const HAIRS = ['#4b2c1c', '#1d1a26', '#a5512a', '#c9822e', '#7a3517', '#2a1a17', '#6b6675'];
+// the locals of moon.js (place.folk 'aliens'): the same family and the same acts, with another head: no hair, feelers with a tiny hat, big eyes, sometimes one or three
+const ALIEN = ['#35c4b4', '#a9d63c', '#a184f2', '#2fb0a8', '#8fcf52', '#c07ae8'];
 // pattern ids: 0 plain 1 stripes 2 dots 3 plaid 4 stars 5 hoops 6 scales 7 flowers 8 snowflakes
 const LOOKS = {
   dad: [[1, '#f6efe2', '#d8313a', '#f6efe2'], [1, '#3f63b5', '#f2efe6', '#3f63b5'], [1, '#ffd98a', '#c8402f', '#fff1cf'], [3, '#d8313a', '#1d6b52', '#fff0dc']],
@@ -92,6 +94,7 @@ float pattern(int id, vec2 q, vec2 w){
 const FRAG_COL = /* glsl */`
 vec4 s0=texelFetch(uB,ivec2(${S0},vRow),0), s1=texelFetch(uB,ivec2(${S0 + 1},vRow),0), s2=texelFetch(uB,ivec2(${S0 + 2},vRow),0), s3=texelFetch(uB,ivec2(${S0 + 3},vRow),0), s4=texelFetch(uB,ivec2(${S0 + 4},vRow),0), s5=texelFetch(uB,ivec2(${S0 + 5},vRow),0), s6=texelFetch(uB,ivec2(${S0 + 6},vRow),0);
 vec3 shade=vCol.rgb*vCol.rgb*1.56; vec3 alb=vec3(1.); float rough=.86; vec3 emi=vec3(0.); float soot=s0.x; float isEye=0.; float n1=vn(vRest*7.+s0.w*13.), n2=vn(vRest*23.+s0.w*7.); float brush=vn(vRest*vec3(16.,5.,16.)+3.);
+if(vMat==0&&s4.a>.01&&vRest.y>s4.a){ alb=s3.rgb; shade=vec3(dot(shade,vec3(.35,.5,.15))*1.45); rough=.62; } // a face with painted cream, on somebody who is not pink
 if(vMat==1){ alb=s3.rgb; rough=.62; }
 else if(vMat==2){ alb=s4.rgb*(.78+.44*vn(vRest*vec3(46.,9.,46.))); rough=.7; }
 else if(vMat==3){ float N=vPat.w; vec2 q=vec2(atan(vPat.x,vPat.y)/6.2831853*N, vPat.z); vec2 w=vec2(length(fwidth(vPat.xy))*N/6.2831853, fwidth(vPat.z))*.75+.012; float k=pattern(int(s1.a+.5),q,w); alb=mix(s1.rgb,s2.rgb,k)*(.93+.14*brush); rough=.9; }
@@ -145,6 +148,31 @@ function bowGeo(c1 = '#d8232a', c2 = '#a5141f') {
   const g = []; for (const k of [1, -1]) { const t = To(.115, .042, 5, 9); t.scale(1, .72, 1.5); g.push(tint(at(t, .125 * k, .05, 0, 0, 0, .28 * k), c1)); g.push(tint(at(new THREE.ConeGeometry(.07, .22, 4), .10 * k, -.09, .03, .1, .6, 2.72 * -k + PI), c2)); }
   g.push(tint(at(Sp(.062, 8, 6), 0, .02, .03), c1, 1.1)); return mergeGeometries(g);
 }
+// little horns, and a tail with a point like a spade: the locals of hell.js wear them over their pajamas
+function devil(n, m, tail) {
+  const tube = (P, r, a) => { const g = new THREE.CylinderGeometry(1, 1, 1, n, m, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5, [x, y, z] = P(t), w = r(t); p.setXYZ(i, x + p.getX(i) * w, y + (a ? p.getZ(i) * w : 0), z + (a ? 0 : p.getZ(i) * w)); } g.computeVertexNormals(); return g; };
+  if (!tail) return mergeGeometries([1, -1].map((k) => tint(tube((t) => [k * (.13 + .10 * sin(t * 2.2)), .19 * t - .03, 0], (t) => .047 * (1 - t) + .004), '#ff4a34', 1.15)));
+  return mergeGeometries([tint(tube((t) => [.10 * sin(t * 5.2), -.10 + .16 * t + .42 * t * t - .22 * sin(t * PI), -.12 - .50 * sin(t * 1.9)], (t) => .030 - .010 * t, 1), '#f04030', 1.1), tint(at(new THREE.OctahedronGeometry(.10, 0).scale(1, 1.25, .45), .10 * sin(5.2), .56, -.12 - .50 * sin(1.9)), '#ff4a34', 1.15)]);
+}
+// and upstairs (heaven.js): a halo that keeps up, and two wings that would not lift a cat
+function angel(n, m, wings) {
+  if (!wings) return tint(at(To(.17, .026, m, n), 0, .20, 0, PI / 2 + .16), '#ffcf4a', 1.7);
+  return mergeGeometries([1, -1].flatMap((k) => Array.from({ length: m }, (_, i) => { const t = i / (m - 1), L = .40 - .16 * t, a = .35 + 1.25 * t, g = m > 3 ? Sp(.5, n, max(3, n >> 1)) : new THREE.OctahedronGeometry(.5, 0); g.scale(.17, L, .06); g.translate(0, L * .42, 0); return tint(at(g, k * .05, .02 - .05 * t, -.01 * i, 0, 0, -k * a), i & 1 ? '#ffe6d2' : '#ffffff', 1.12); })));
+}
+// the staff of elfvillage.js (place.folk 'elves'): ears, a cap that has given up, a tool belt, and for the ones on strike a board on a stick
+function staff(n, m, what) {
+  if (what === 'ears') return mergeGeometries([1, -1].flatMap((k) => { const c = new THREE.ConeGeometry(.15, .62, n, 1, true); c.scale(1, 1, .5); const d = new THREE.ConeGeometry(.085, .42, max(3, n - 1), 1, true); d.scale(1, 1, .4); return [tint(at(c, k * .70, .10, -.02, 0, 0, -k * 1.12), '#ffffff'), ...(n > 3 ? [tint(at(d, k * .64, .085, .05, 0, 0, -k * 1.12), '#e8a090')] : [])]; }));
+  if (what === 'cap') { const g = new THREE.CylinderGeometry(1, 1, 1, n, m, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5, r = .52 * Math.pow(1 - t, .85) + .02; p.setXYZ(i, p.getX(i) * r + .46 * t * t, .06 + .86 * t - .42 * t * t * t, p.getZ(i) * r - .16 * t); } g.computeVertexNormals(); return mergeGeometries([tint(g, '#ffffff'), tint(at(Cy(.57, .59, .17, n + 2, true), 0, .06, 0), '#ffffff', 1.5), tint(at(new THREE.OctahedronGeometry(.12, 0), .50, .48, -.17), '#ffffff', 1.7)]); }
+  if (what === 'belt') return mergeGeometries([tint(Cy(.30, .31, .085, n + 2, true).scale(1, 1, .82), '#8a4e26'), tint(at(Bx(.10, .09, .04), 0, 0, .255), '#f2c04a', 1.3), ...[1, -1].map((k) => tint(at(Bx(.13, .17, .11), k * .24, -.07, .13, 0, k * .7), '#b06a32')), ...(n > 4 ? [tint(at(Bx(.03, .24, .03), .27, .02, .17, 0, 0, .1), '#e8b878'), tint(at(Bx(.15, .06, .06), .262, .15, .17, 0, .7, .1), '#c8d0d8', 1.2), tint(at(Bx(.04, .20, .02), -.25, .05, .17), '#f7c52e', 1.2)] : [])]);
+  return mergeGeometries([tint(at(Bx(.045, 1.5, .045), 0, .30, 0), '#c08a50'), tint(at(Bx(.92, .56, .035), 0, 1.10, .035), '#fbeed0', 1.15), ...(n > 4 ? [[-.24, .13, .30], [.15, .13, .36], [-.10, -.10, .56], [.29, -.10, .14]] : [[0, .13, .66], [-.06, -.10, .56]]).map(([x, y, w]) => tint(at(Bx(w, .13, .02), x, 1.10 + y, .058, 0, 0, (x > 0 ? 1 : -1) * .05), '#c4261f', 1.1))]);
+}
+// two feelers with a light at the end, and a hat for one of them
+function feelers(n, m, hat) {
+  if (hat) return mergeGeometries([tint(at(new THREE.ConeGeometry(.105, .24, n, 1, true), 0, .13, 0, 0, 0, -.12), '#e0242c', 1.15), tint(at(m > 3 ? new THREE.TorusGeometry(.10, .038, 5, n) : Cy(.13, .13, .07, n, true), 0, .02, 0, m > 3 ? PI / 2 : 0), '#ffffff', 1.1), tint(at(m > 3 ? Sp(.052, 7, 5) : new THREE.OctahedronGeometry(.06, 0), .03, .27, 0), '#ffffff', 1.2)]);
+  return mergeGeometries([1, -1].flatMap((k) => { const g = Cy(.022, .034, 1, n, true), g2 = g.toNonIndexed(), p = g2.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5; p.setXYZ(i, p.getX(i) + k * (.09 + .13 * t + .07 * t * t), -.04 + .36 * t, p.getZ(i) + .03 * sin(t * 3)); } g2.computeVertexNormals(); return [tint(g2, '#ffffff', .9), tint(at(m > 3 ? Sp(.062, 9, 6) : new THREE.OctahedronGeometry(.07, 0), k * .295, .355, 0), '#ffffff', 2.4)]; }));
+}
+// the third eye looks straight ahead and never blinks
+const eye3 = (n) => mergeGeometries([tint(Sp(.125, n, max(3, n >> 1)), '#fbf8f0', 1.15), tint(at(new THREE.SphereGeometry(.127, n, 2, 0, PI * 2, 0, .60), 0, 0, 0, PI / 2), '#3f7fe0', 1.2), tint(at(new THREE.SphereGeometry(.129, n, 2, 0, PI * 2, 0, .36), 0, 0, 0, PI / 2), '#0a0612'), tint(at(new THREE.CircleGeometry(.021, max(5, n >> 1)), -.028, .034, .128), '#ffffff', 2)]);
 function propGeos() {
   const G = {};
   G.mug = mergeGeometries([tint(Cy(.075, .068, .15, 14, true), '#e8433f'), tint(at(Cy(.066, .06, .14, 14, true).scale(-1, 1, 1), 0, .004, 0), '#8f1f22'), tint(at(new THREE.CircleGeometry(.066, 14), 0, .045, 0, -PI / 2), '#3a1c10'), tint(at(new THREE.CircleGeometry(.068, 14), 0, -.074, 0, PI / 2), '#a52a2a'), tint(at(To(.045, .015, 6, 10), .085, 0, 0), '#e8433f'), tint(at(To(.071, .009, 5, 14), 0, .075, 0, PI / 2), '#fff3e6')]);
@@ -160,6 +188,7 @@ function propGeos() {
   G.phone = mergeGeometries([tint(Bx(.09, .17, .016), '#15171f'), tint(at(Bx(.076, .15, .004), 0, 0, .009), '#7fd0ff', 1.6)]);
   G.clump = (() => { const s = new THREE.IcosahedronGeometry(.2, 1); s.scale(1.1, .7, 1); return tint(s, '#e6efff'); })();
   G.star = tint(new THREE.OctahedronGeometry(.055, 0), '#ffe066', 1.4);
+  G.horns = devil(6, 3); G.tail = devil(6, 8, 1); G.nimbus = angel(18, 6); G.wings = angel(7, 5, 1); G.feelers = feelers(6, 4); G.tinyhat = feelers(12, 4, 1); G.eye3 = eye3(14); G.ears = staff(6, 1, 'ears'); G.elfcap = staff(10, 4, 'cap'); G.toolbelt = staff(10, 1, 'belt'); G.placard = staff(6, 1);
   return G;
 }
 function presentGeo() {
@@ -185,7 +214,7 @@ function propsLite() {
   G.scarf = mergeGeometries([tint(at(To(.17, .07, 3, 7), 0, 0, 0, PI / 2 + .12), '#ffffff'), tint(at(Bx(.12, .38, .05), .08, -.19, .18, -.12, 0, .06), '#e8e8e8')]);
   G.shovel = mergeGeometries([tint(Cy(.022, .022, 1.25, 3, true), '#b07a45'), tint(at(Bx(.13, .03, .03), 0, .66, 0), '#d8313a'), tint(at(Bx(.36, .42, .03), 0, -.76, .02, -.12), '#d8313a')]);
   G.ladder = mergeGeometries([many(2, (i) => tint(at(Bx(.055, 3.4, .07), i ? -.25 : .25, 1.7, 0), '#c99a5b')), many(7, (i) => tint(at(Cy(.026, .026, .5, 3, true), 0, .35 + i * .46, 0, 0, 0, PI / 2), '#e0b878'))]);
-  G.phone = tint(Bx(.09, .17, .02), '#7fd0ff', 1.2); G.clump = tint(oct(.2, 1.1, .7, 1), '#e6efff'); G.star = tint(oct(.055), '#ffe066', 1.4);
+  G.phone = tint(Bx(.09, .17, .02), '#7fd0ff', 1.2); G.clump = tint(oct(.2, 1.1, .7, 1), '#e6efff'); G.star = tint(oct(.055), '#ffe066', 1.4); G.horns = devil(3, 2); G.tail = devil(3, 4, 1); G.nimbus = angel(8, 3); G.wings = angel(3, 3, 1); G.feelers = feelers(3, 2); G.tinyhat = feelers(5, 2, 1); G.eye3 = eye3(6); G.ears = staff(3, 1, 'ears'); G.elfcap = staff(5, 2, 'cap'); G.toolbelt = staff(4, 1, 'belt'); G.placard = staff(4, 1);
   for (const k in G) { const a = G[k].attributes; G[k] = { n: a.position.count, p: a.position.array, d: a.normal.array, c: a.color.array }; } return G;
 }
 // A light version over the very same vertices: only a new index list. Vertices that share a grid cell, a bone and a material fall together
@@ -277,15 +306,16 @@ export async function createResidents(ctx) {
   class Person {
     constructor(row) { this.row = row; this.range = { start: 0, count: 0 }; this.M = new THREE.Matrix4();
       for (const n of ['d2', 't', 'yaw', 'yaw0', 'tum', 'tumV', 'roll', 'y0', 'scale', 'seed', 'ph', 'soot', 'glit', 'ember', 'snowy', 'glow', 'blast', 'nextBlink', 'blink', 'blinkR', 'blinkL', 'wisp', 'beat', 'landed', 'delay', 'mouthT', 'fire', 'walk', 'v', 'fT', 'arc', 'spin', 'lookT']) this[n] = .5; // every number exists from the start: one shape for all people keeps the engine fast and free of garbage
-      this.stage = this.group = 0; this.k = this.house = this.fam = this.block = this.look = this.late = null; this.kind = this.act = this.role = this.hold = this.skin = this.hair = ''; this.vis = this.land = this.gone = this.hat = this.burn = this.flung = this.rigged = false; this.X = new Float32Array(NC); this.Vv = new Float32Array(NC); this.T = new Float32Array(NC); this.W = new Float32Array(NB * 12); this.pos = new V3(); this.vel = new V3(); this.from = new V3(); this.to = new V3(); this.wind = new V3(); this.face = new V3(); this.props = []; this.glowDir = new V3(0, 0, -1); this.st = new Float32Array(32); this.on = false; }
+      this.stage = this.group = this.alien = 0; this.k = this.house = this.fam = this.block = this.look = this.late = null; this.kind = this.act = this.role = this.hold = this.skin = this.hair = ''; this.vis = this.land = this.gone = this.hat = this.burn = this.flung = this.rigged = false; this.X = new Float32Array(NC); this.Vv = new Float32Array(NC); this.T = new Float32Array(NC); this.W = new Float32Array(NB * 12); this.pos = new V3(); this.vel = new V3(); this.from = new V3(); this.to = new V3(); this.wind = new V3(); this.face = new V3(); this.props = []; this.glowDir = new V3(0, 0, -1); this.st = new Float32Array(32); this.on = false; }
     init(kind, pos, yaw, o = {}) {
       this.k = KIND[kind] || KIND.dad; this.kind = kind; this.on = true; this.t = 0; this.act = o.act || 'idle'; this.house = o.house || null; this.role = o.role || ''; this.fam = o.fam || null; this.pos.copy(pos); this.vel.set(0, 0, 0); this.yaw = this.yaw0 = yaw; this.tum = 0; this.tumV = 0; this.roll = 0; this.y0 = pos.y; this.vis = true;
       this.scale = 1.28 * (SIZE[kind] || 1) * (o.scale || 1) * rr(.97, 1.03); this.seed = rng(); this.ph = rng() * 6.28; this.soot = 0; this.glit = 0; this.ember = 0; this.snowy = 0; this.glow = 0; this.blast = 0; this.wind.set(0, 0, 0); this.nextBlink = rr(.6, 2); this.blink = 0; this.blinkL = 0; this.land = false; this.block = null; this.wisp = 0; this.gone = false; this.stage = 0; this.beat = rr(.9, 1.15); this.landed = 0; this.delay = o.delay || 0; this.mouthT = 0; this.group = o.group || 0; this.hat = false; this.burn = false; this.fire = 0; this.hold = ''; this.late = null; this.walk = 0; this.flung = false; this.v = 0; this.rigged = false;
       const L = LOOKS[kind], look = o.look ?? Math.floor(rng() * L.length); this.look = L[look % L.length]; this.skin = o.skin ?? (rng() < .5 ? this.k.u.skin : SKINS[Math.floor(rng() * SKINS.length)]); this.hair = kind === 'grandpa' || kind === 'grandma' ? this.k.u.hair : (rng() < .5 ? this.k.u.hair : HAIRS[Math.floor(rng() * HAIRS.length)]);
+      this.alien = ctx.route?.place?.folk === 'aliens' ? kind === 'dog' ? 1 : [1, 2, 3, 1, 3][Math.floor(rng() * 5)] : 0; if (this.alien) { this.skin = ALIEN[Math.floor(rng() * ALIEN.length)]; this.hair = '#' + col.set(this.skin).multiplyScalar(.42).getHexString(); } // how many eyes: 1 means the usual two, 2 one big one, 3 three
       if (o.coat) this.look = [0, o.coat, o.coat, o.coat2 || o.coat]; this.props.length = 0; this.paint();
       const T = this.T, X = this.X; for (let i = 0; i < NC; i++) { T[i] = X[i] = REST[i]; this.Vv[i] = 0; } this.pose(P.stand); for (let i = 0; i < NC; i++) X[i] = T[i]; return this;
     }
-    paint() { const s = this.st, L = this.look, k = (i, h) => { col.set(h); s[i] = col.r; s[i + 1] = col.g; s[i + 2] = col.b; }; k(4, L[1]); s[7] = L[0]; k(8, L[2]); k(12, this.skin); s[15] = 0; k(16, this.hair); s[19] = 0; k(20, L[3]); }
+    paint() { const s = this.st, L = this.look, k = (i, h) => { col.set(h); s[i] = col.r; s[i + 1] = col.g; s[i + 2] = col.b; }; k(4, L[1]); s[7] = L[0]; k(8, L[2]); k(12, this.skin); s[15] = 0; k(16, this.hair); s[19] = this.alien && this.kind === 'mum' ? this.k.J[10] : 0; k(20, L[3]); }
     pose(p) { this.T.set((p.all ? p : P.stand).all); return this; }
     add(p) { const T = this.T, I = p.i, v = p.v; for (let i = 0; i < I.length; i++) T[I[i]] = v[i]; return this; }
     arms(a, b, c, d, e, f, g, h) { const T = this.T; T[CH.Le] = a; T[CH.La] = b; T[CH.Lt] = c; T[CH.Lb] = d; T[CH.Re] = e; T[CH.Ra] = f; T[CH.Rt] = g; T[CH.Rb] = h; return this; }
@@ -311,25 +341,26 @@ export async function createResidents(ctx) {
       if (pr < 0) { for (let r = 0; r < 3; r++) { W[o + r * 4] = R[r * 3] * sx; W[o + r * 4 + 1] = R[r * 3 + 1] * sy; W[o + r * 4 + 2] = R[r * 3 + 2] * sz; } W[o + 3] = x; W[o + 7] = y; W[o + 11] = z; return; }
       const p = pr * 12; for (let r = 0; r < 12; r += 4) { const a = W[p + r], b = W[p + r + 1], c = W[p + r + 2]; W[o + r] = (a * R[0] + b * R[3] + c * R[6]) * sx; W[o + r + 1] = (a * R[1] + b * R[4] + c * R[7]) * sy; W[o + r + 2] = (a * R[2] + b * R[5] + c * R[8]) * sz; W[o + r + 3] = a * x + b * y + c * z + W[p + r + 3]; }
     }
+    eyeS(i, s, al) { const e = al === 2 ? s ? .001 : 1.85 : 1.32; ARG[1] = ARG[2] = ARG[3] = e; ARG[4] = al === 2 ? -this.k.D[i * 3] : (s ? -1 : 1) * .014; ARG[5] = al === 2 ? .035 : .012; ARG[6] = al === 2 ? .02 : -.012; this.boneS(i); } // an alien's eye and its lid
     rig() {
       const X = this.X, k = this.k, c = CH, dog = k.dog; const sq = clamp(X[c.sq], .45, 1.6), si = 1 / sqrt(sq), mid = k.hipY * .9;
       rI(); (ARG[0] = this.tum, rX()); (ARG[0] = this.roll, rZ()); const oy = R[4] * mid, ox = R[1] * mid, oz = R[7] * mid; (ARG[1] = si, ARG[2] = sq, ARG[3] = si, ARG[4] = -ox, ARG[5] = mid - oy, ARG[6] = -oz, this.boneS(0));
       const hy = X[c.y] < -.9 ? -(k.hipY - .17) * min(1, -X[c.y]) : X[c.y]; rI(); (ARG[0] = X[c.py], rY()); (ARG[0] = X[c.px], rX()); (ARG[0] = X[c.pz], rZ()); (ARG[1] = 1, ARG[2] = 1, ARG[3] = 1, ARG[4] = X[c.x], ARG[5] = hy, ARG[6] = X[c.z], this.boneS(1));
-      rI(); (ARG[0] = X[c.cy], rY()); (ARG[0] = X[c.cx], rX()); (ARG[0] = X[c.cz], rZ()); this.bone(2); rI(); (ARG[0] = X[c.hy], rY()); (ARG[0] = X[c.hx], rX()); (ARG[0] = X[c.hz], rZ()); const hs = 1 + (sq - 1) * -.35; (ARG[1] = hs, ARG[2] = 1 / hs, ARG[3] = hs, ARG[4] = 0, ARG[5] = 0, ARG[6] = 0, this.boneS(3));
+      rI(); (ARG[0] = X[c.cy], rY()); (ARG[0] = X[c.cx], rX()); (ARG[0] = X[c.cz], rZ()); this.bone(2); rI(); (ARG[0] = X[c.hy], rY()); (ARG[0] = X[c.hx], rX()); (ARG[0] = X[c.hz], rZ()); const al = this.alien, big = al && !dog ? 1.28 : 1, hs = 1 + (sq - 1) * -.35; (ARG[1] = hs * big, ARG[2] = big / hs, ARG[3] = hs * big, ARG[4] = 0, ARG[5] = 0, ARG[6] = 0, this.boneS(3));
       for (let s = 0; s < 2; s++) {
         const g = s ? -1 : 1, a = s ? c.Re : c.Le, b = s ? 7 : 4, w = s ? c.Rw : c.Lw; const el = X[a], az = X[a + 1] * g, tw = X[a + 2] * g;
         if (dog) { rI(); (ARG[0] = -X[a], rX()); this.bone(b); rI(); (ARG[0] = X[a + 3], rX()); this.bone(b + 1); rI(); this.bone(b + 2); } else { rI(); (ARG[0] = az, rY()); (ARG[0] = -el, rX()); (ARG[0] = tw - az, rY()); this.bone(b); rI(); (ARG[0] = -clamp(X[a + 3], -.1, 2.5), rX()); this.bone(b + 1); rI(); (ARG[0] = X[w], rX()); (ARG[0] = X[w + 1] * g, rZ()); this.bone(b + 2); }
         const l = s ? c.Rx : c.Lx, t = s ? 13 : 10; rI(); (ARG[0] = -X[l], rX()); (ARG[0] = X[l + 1] * g, rZ()); this.bone(t); rI(); (ARG[0] = clamp(X[l + 2], -.1, 2.4), rX()); this.bone(t + 1); rI(); (ARG[0] = X[l + 3], rX()); this.bone(t + 2);
       }
-      const bk = this.blink; for (let s = 0; s < 2; s++) { rI(); (ARG[0] = X[c.ex], rY()); (ARG[0] = -X[c.ey], rX()); this.bone(16 + s); const l = max(X[s ? c.lR : c.lL], s ? this.blinkR : bk); rI(); (ARG[0] = lerp(-.92, 1.0, clamp(l, -.3, 1.02) * .85 + .10), rX()); this.bone(18 + s); const b = X[s ? c.bR : c.bL]; rI(); (ARG[0] = (X[c.ba] * -.6 + b * .10) * (s ? -1 : 1), rZ()); (ARG[1] = 1, ARG[2] = 1, ARG[3] = 1, ARG[4] = 0, ARG[5] = b * .055 - max(0, l) * .02, ARG[6] = b * .012, this.boneS(20 + s)); }
+      const bk = this.blink; for (let s = 0; s < 2; s++) { rI(); (ARG[0] = X[c.ex], rY()); (ARG[0] = -X[c.ey], rX()); if (al && !dog) this.eyeS(16 + s, s, al); else this.bone(16 + s); const l = max(X[s ? c.lR : c.lL], s ? this.blinkR : bk); rI(); (ARG[0] = lerp(-.92, 1.0, clamp(l, -.3, 1.02) * .85 + .10), rX()); if (al && !dog) this.eyeS(18 + s, s, al); else this.bone(18 + s); const b = X[s ? c.bR : c.bL]; rI(); (ARG[0] = (X[c.ba] * -.6 + b * .10) * (s ? -1 : 1), rZ()); (ARG[1] = 1, ARG[2] = 1, ARG[3] = 1, ARG[4] = 0, ARG[5] = b * .055 - max(0, l) * .02, ARG[6] = b * .012); if (al && !dog) { ARG[5] += al === 2 ? .10 : .045; ARG[6] += .015; if (al === 2) { ARG[4] = -k.D[(20 + s) * 3]; ARG[1] = s ? .001 : 1.5; ARG[2] = s ? .001 : 1.2; ARG[3] = s ? .001 : 1; } } this.boneS(20 + s); }
       // mouth: open, wide, smile, skew, riding on the fitted face surface
       if (!dog) {
         const mr = k.mr, o = clamp(X[c.mo], 0, 1.25), wd = X[c.mw], sm = X[c.ms], sk = X[c.mk], z = k.mz; const zz = (x, dy) => z[1] * dy + z[2] * dy * dy + z[3] * x * x;
         const tp = lerp(-mr * .93, mr * .30, o) - sm * mr * .18, bt = lerp(mr * .93, -mr * .75, o) - sm * mr * .30, sx = mr * (.12 + wd * .75 + max(0, sm) * .35 - o * .10), cyy = sm * mr * .62 - o * mr * .22; rI();
         const sw = 1 + wd * .6 + max(0, sm) * .3; (ARG[1] = sw, ARG[2] = 1, ARG[3] = 1, ARG[4] = sk * .02, ARG[5] = tp, ARG[6] = zz(0, mr + tp) - zz(0, 0) + .004, this.boneS(22)); (ARG[1] = sw, ARG[2] = 1, ARG[3] = 1, ARG[4] = sk * .02, ARG[5] = bt, ARG[6] = zz(0, bt - mr) + .004, this.boneS(23)); const cs = .55 + .45 * o; (ARG[1] = 1, ARG[2] = cs, ARG[3] = 1, ARG[4] = sx + sk * .02, ARG[5] = cyy + sk * .03, ARG[6] = zz(mr + sx, cyy) + .006, this.boneS(24)); (ARG[1] = 1, ARG[2] = cs, ARG[3] = 1, ARG[4] = -sx + sk * .02, ARG[5] = cyy - sk * .03, ARG[6] = zz(mr + sx, cyy) + .006, this.boneS(25));
       } else { rI(); (ARG[0] = X[c.mo] * .7, rX()); for (let i = 22; i < 26; i++) (ARG[1] = 1, ARG[2] = 1, ARG[3] = X[c.mo] > .05 ? 1 : .01, ARG[4] = 0, ARG[5] = 0, ARG[6] = 0, this.boneS(i)); }
-      const bl = this.blast; rI(); (ARG[0] = X[c.rx] * .25, rX()); (ARG[0] = X[c.rz] * .25, rZ()); const hh = bl > .5 && this.kind !== 'kid' && this.kind !== 'grandpa' && this.kind !== 'mum' && !dog ? .001 : 1; if (dog) { rI(); (ARG[0] = X[c.rz] * .8, rZ()); this.bone(26); } else (ARG[1] = hh, ARG[2] = this.hat && hh === 1 ? .78 : hh, ARG[3] = hh, ARG[4] = 0, ARG[5] = 0, ARG[6] = 0, this.boneS(26));
-      const b2 = bl > .5 && this.kind !== 'kid' && !dog ? (this.kind === 'mum' || this.kind === 'grandpa' ? .001 : 1) : .001; rI(); (ARG[0] = X[c.rx] * .6 - .05, rX()); (ARG[0] = X[c.rz] * .6, rZ()); (ARG[1] = b2, ARG[2] = b2 * (1 + .04 * sin(this.t * 31)), ARG[3] = b2, ARG[4] = 0, ARG[5] = 0, ARG[6] = 0, this.boneS(27));
+      const bl = this.blast; rI(); (ARG[0] = X[c.rx] * .25, rX()); (ARG[0] = X[c.rz] * .25, rZ()); const hh = bl > .5 && this.kind !== 'kid' && this.kind !== 'grandpa' && this.kind !== 'mum' && !dog || al && !dog ? .001 : 1; if (dog) { rI(); (ARG[0] = X[c.rz] * .8, rZ()); this.bone(26); } else (ARG[1] = hh, ARG[2] = this.hat && hh === 1 ? .78 : hh, ARG[3] = hh, ARG[4] = 0, ARG[5] = 0, ARG[6] = 0, this.boneS(26));
+      const b2 = bl > .5 && this.kind !== 'kid' && !dog && !al ? (this.kind === 'mum' || this.kind === 'grandpa' ? .001 : 1) : .001; rI(); (ARG[0] = X[c.rx] * .6 - .05, rX()); (ARG[0] = X[c.rz] * .6, rZ()); (ARG[1] = b2, ARG[2] = b2 * (1 + .04 * sin(this.t * 31)), ARG[3] = b2, ARG[4] = 0, ARG[5] = 0, ARG[6] = 0, this.boneS(27));
       const f = .5 + .5 * sq; rI(); (ARG[0] = X[c.hmx], rX()); (ARG[0] = X[c.hmz], rZ()); (ARG[1] = 1 + abs(X[c.hmx]) * .1 + (1 - sq) * .3, ARG[2] = f, ARG[3] = 1 + (1 - sq) * .3, ARG[4] = 0, ARG[5] = 0, ARG[6] = 0, this.boneS(28)); rI(); (ARG[0] = X[c.tx], rX()); if (dog || this.kind === 'kid') (ARG[0] = X[c.tz], rY()); else (ARG[0] = X[c.tz], rZ()); this.bone(29);
       rI(); (ARG[0] = X[c.gx], rX()); (ARG[0] = X[c.gz], rZ()); this.bone(30); rI(); this.bone(31);
       // skin matrices into the texture
@@ -350,7 +381,11 @@ export async function createResidents(ctx) {
     }
     if (!Q && !KIND[kind]?.alive) { // phones: five kinds at once at most, one draw call each. A sixth is played by someone already on set
       let n = 0, pick = null; for (const K of KINDS) if (K.alive) { n++; if (!pick || (K.small === KIND[kind].small && (pick.small !== K.small || rng() < .5))) pick = K; } if (n >= 5) kind = pick.u.kind; }
-    const p = free.pop().init(kind, pos, yaw, o); p.k.alive++; people.push(p); return p;
+    const elf = ctx.route?.place?.folk === 'elves', p = free.pop().init(kind, pos, yaw, elf ? { ...o, scale: (o.scale || 1) * .8 } : o); p.k.alive++; people.push(p); if (elf) { const J = p.k.J, a = p.k.u, h = a.hs, y = a.hc[1] - J[10], z = a.hc[2] - J[11], i = p.id = (p.id || 0) + 1, capped = kind !== 'dog' && kind !== 'kid' && kind !== 'grandpa' && p.act !== 'sing'; p.elf = kind !== 'dog'; if (kind !== 'dog') { p.give('ears', { bone: 'head', off: [0, y - h * .04, z], s: h * (kind === 'girl' ? 1.75 : 1.62), c: p.skin }); p.give('toolbelt', { bone: 'hips', off: [0, .06, 0], s: p.k.small ? .8 : kind === 'burly' ? 1.3 : 1.05 }); } if (capped) p.give('elfcap', { bone: 'head', off: [0, y + h * (kind === 'grandma' ? .74 : .60), z - h * .06], rot: [-.16, 0, i & 1 ? .1 : -.1], s: h * (kind === 'mum' || kind === 'grandma' ? 1.72 : 1.6), c: ['#d8322b', '#2f8a5a', '#f0b030', '#2f7f9a'][Math.floor(p.seed * 4)] }); if (o.house?.info?.naughty && p.act === 'idle' && kind !== 'dog') p.give('placard', { bone: 'haL', off: [0, -.02, .05], rot: [.1, 0, .06] }); }
+    if (ctx.route?.place?.horns) { const J = p.k.J, a = p.k.u; if (kind !== 'dog') p.give('tail', { bone: 'hips', off: [0, .02, -.10], s: p.k.small ? .9 : 1.3 }); p.give('horns', { bone: 'head', off: [0, a.hc[1] + a.hs * (kind === 'dog' ? .62 : kind === 'kid' ? .95 : .60) - J[10], a.hc[2] - J[11] + .06], s: p.k.small ? 1.35 : 1.75 }); }
+    if (ctx.route?.place?.wings) { const J = p.k.J, a = p.k.u, sm = p.k.small; p.give('wings', { bone: 'chest', off: [0, kind === 'dog' ? .16 : (J[10] - J[7]) * .42, kind === 'dog' ? -.02 : sm ? -.13 : -.18], s: sm ? 1.4 : 2.1 }); p.give('nimbus', { bone: 'head', off: [0, a.hc[1] + a.hs * (kind === 'dog' ? .62 : kind === 'kid' ? .95 : .62) - J[10], a.hc[2] - J[11]], s: sm ? 1.15 : 1.5 }); }
+    if (p.alien) { const J = p.k.J, a = p.k.u, y = a.hc[1] + a.hs * (kind === 'dog' ? .60 : .52) - J[10], z = a.hc[2] - J[11], s = p.k.small ? .95 : 1.05, k = p.seed < .5 ? 1 : -1; p.give('feelers', { bone: 'head', off: [0, y, z], s, c: p.skin }); p.give('tinyhat', { bone: 'head', off: [k * .295 * s, y + .39 * s, z], rot: [0, 0, -k * .22], s: s * .95 }); if (p.alien === 3) p.give('eye3', { bone: 'head', off: [0, a.hc[1] + a.hs * .37 - J[10], z + a.hs * .46], rot: [-.42, 0, 0], s: s * 1.12 }); }
+    return p;
   }
   function drop(i) { retire(people[i]); for (let j = i + 1; j < people.length; j++) people[j - 1] = people[j]; people.length--; }
   function retire(p) { p.on = false; p.house = null; p.k.alive--; if (p.block) { freeBlock(p.block); p.block = null; } p.props.length = 0; free.push(p); }
@@ -358,11 +393,12 @@ export async function createResidents(ctx) {
   function freeBlock(b) { b.on = false; b.live = false; M4b.makeScale(0, 0, 0); for (let i = 0; i < BLOCK; i++) pres.setMatrixAt(b.i * BLOCK + i, M4b); sendBlock(b); }
 
   // a heap of presents that arrives with the wave out of the door
+  let coalHeap = false; const SOOTY = ['#17131f', '#221b2e', '#1b1622', '#2b2238'], GLOW = ['#ff8a2a', '#ffc040', '#ff5a24'];
   function heap(from, to, n, delay, rad = 1.35, hgt = .85, big = 1) {
     let b = blocks.find((q) => !q.on); if (!b) { b = blocks.reduce((a, q) => (q.z > a.z ? q : a), blocks[0]); freeBlock(b); } b.on = true; b.live = true; b.t = -delay; b.from.copy(from); b.x = to.x; b.y = to.y; b.z = to.z; b.r = rad + 1.3; if (n > BLOCK) { n = BLOCK; big *= 1.2; }
     for (let i = 0; i < BLOCK; i++) { const it = b.items[i], id = b.i * BLOCK + i; if (i >= n) { it.s = 0; pres.setMatrixAt(id, M4.makeScale(0, 0, 0)); continue; }
       const f = (i + .5) / n, a = i * 2.39996 + rng() * .5, r = lerp(.60, rad, f ** .7) * rr(.94, 1.08), s = rr(.42, .70) * (i % 7 === 3 ? 1.3 : 1) * big; it.s = s; it.sy = rr(.65, 1.05); it.p.set(to.x + cos(a) * r, to.y + max(s * it.sy * .5, (hgt * (1 - f * .9) + .12) * rr(.7, 1.05) - s * .15), to.z + sin(a) * r); it.q.setFromEuler(e1.set(rr(-.45, .45), rng() * 6.28, rr(-.45, .45))); it.d = rng() * .28 + f * .18; it.T = rr(.62, .95); it.h = rr(1.6, 4.2); it.sp.set(rr(-9, 9), rr(-6, 6), rr(-9, 9));
-      const w = Math.floor(rng() * WRAP.length), rb = Math.floor(rng() * RIB.length); pres.setColorAt(id, col.set(WRAP[w])); col.set(RIB[rb]); ribbon.setXYZW(id, col.r, col.g, col.b, Math.floor(rng() * 4)); }
+      const w = Math.floor(rng() * WRAP.length), rb = Math.floor(rng() * RIB.length); pres.setColorAt(id, col.set(coalHeap ? SOOTY[w & 3] : WRAP[w])); col.set(coalHeap ? GLOW[rb % 3] : RIB[rb]); ribbon.setXYZW(id, col.r, col.g, col.b, Math.floor(rng() * 4)); }
     pres.instanceColor.needsUpdate = true; ribbon.needsUpdate = true; sendBlock(b); return b;
   }
   function heaps(dt) {
@@ -457,10 +493,11 @@ export async function createResidents(ctx) {
   function onHit(e) {
     const { house, verdict } = e; if (!house?.group) return; house.group.updateWorldMatrix(true, false); clearHouse(house); const yaw = houseYaw(house), big = e.kind === 'big'; const far = house.group.position.distanceToSquared(ctx.camera.position) > 150 * 150; if (far && !big) return;
     const D = door(house, new V3()), q = Q;
-    if (verdict === 'cheer') {
+    const joy = verdict === 'wreck' && !!ctx.route?.place?.coalIsJoy; coalHeap = joy; // where coal is a treat it is met the way presents are, and the heap is wrapped coal
+    if (verdict === 'cheer' || joy) {
       const c = cast(big ? 4 : q > 0 ? 3 + (rng() < .5) : 2), fam = []; const xs = [-2.1, .2, 2.5, 4.4]; const roles = ['mug', 'wild', rng() < .5 ? 'cheeks' : 'head', 'wild']; const sh = rr(-.6, .4);
       c.forEach((k, i) => { const p = spawn(k, D, yaw + rr(-.25, .25), { act: 'cheer', house, role: roles[i], fam }); if (!p) return; fam.push(p); p.from.copy(D); p.from.y += .5; spot_(house, xs[i] + sh + rr(-.25, .25), 8 + rr(-.4, .8) + (i === 1 ? 1.1 : 0), 1, p.to); p.fT = rr(.72, .95); p.arc = rr(2.2, 3.6); p.t = -.18 - i * .13; p.spin = -PI * 2 * (rng() < .75 ? 1 : 0); p.glowDir.set(-sin(yaw), .45, -cos(yaw)); p.vis = false;
-        const small = k === 'kid' || k === 'girl' || k === 'dog'; p.block = heap(D, p.to, small ? 11 : 15, -p.t - .05, small ? 1.35 : 1.7, small ? .55 : 1.1, small ? 1 : 1.25); if (k !== 'dog') { if (rng() < .8 && k !== 'kid') p.give('bow', { bone: 'head', off: hatOff(p), rot: [-.1, 0, rr(-.3, .3)], s: k === 'girl' ? 1.1 : 1.3, c: '#ffffff' }); if (rng() < .75) p.give('tinsel', { bone: 'chest', off: [0, p.k.J[10] - p.k.J[7] - .02, 0], rot: [.12, 0, rr(-.15, .15)], s: k === 'girl' || k === 'kid' ? .72 : 1 }); } });
+        const small = k === 'kid' || k === 'girl' || k === 'dog'; p.block = heap(D, p.to, small ? 11 : 15, -p.t - .05, small ? 1.35 : 1.7, small ? .55 : 1.1, small ? 1 : 1.25); if (k !== 'dog') { if (!joy && !p.elf && !ctx.route?.place?.wings && rng() < .8 && k !== 'kid') p.give('bow', { bone: 'head', off: hatOff(p), rot: [-.1, 0, rr(-.3, .3)], s: k === 'girl' ? 1.1 : 1.3, c: '#ffffff' }); if (rng() < .75) p.give('tinsel', { bone: 'chest', off: [0, p.k.J[10] - p.k.J[7] - .02, 0], rot: [.12, 0, rr(-.15, .15)], s: k === 'girl' || k === 'kid' ? .72 : 1 }); } });
     } else if (verdict === 'wreck' || verdict === 'wrongCoal') {
       const adults = ['dad', 'burly', 'mum', 'grandpa', 'teen', 'grandma'], n = verdict === 'wreck' ? (rng() < .45 ? 2 : 1) : 2, i0 = Math.floor(rng() * adults.length), fam = [];
       for (let i = 0; i < n; i++) { const k = i === 0 ? adults[i0] : (rng() < .5 ? 'girl' : adults[(i0 + 2) % adults.length]); spot_(house, (i ? 2.3 : -.3) + rr(-.3, .3), 8.2 + rr(-.2, .6), 1, tmp); const p = spawn(k, tmp, yaw + rr(-.12, .12), { act: 'wreck', house, fam, role: 'charred' }); if (!p) continue; fam.push(p); p.hold = verdict === 'wrongCoal' && i === 0 ? 'umbrella' : (rng() < .6 ? 'mug' : 'brush'); p.t = -i * .12; p.soot = 1; p.blast = 1; p.burn = rng() < .7; p.glowDir.set(-sin(yaw), .5, -cos(yaw)); p.pose(P.stiff); for (let j = 0; j < NC; j++) p.X[j] = p.T[j]; p.kick('cx', -5).kick('hx', -6).kick('rx', -9);

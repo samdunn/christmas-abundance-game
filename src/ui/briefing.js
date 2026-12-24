@@ -7,6 +7,7 @@ import { ORDER, SECRET, dossierFor, LOCKED, STRETCH, NAG, status } from './brief
 import * as paint from './briefing/paint.js';
 import { Clay, paintMaterial, paintUniforms } from './briefing/clay.js';
 import { TOWNS, buildTown, FLOOR } from './briefing/towns.js';
+import { FAR } from '../game/run.js';
 import { CY, baseGeometry, plateGeometry, glassMaterial, skyMaterial, glowMaterial, createFlakes, createBody } from './briefing/globe.js';
 import { roomProps, clothMesh } from './briefing/room.js';
 import { createPipe } from './briefing/pipe.js';
@@ -24,7 +25,7 @@ export async function createBriefing(ctx, { onPick, onBack } = {}) {
   const read = () => { try { recs = JSON.parse(localStorage.getItem(GAME.slug + ':places') || '{}') || {}; } catch { recs = {}; } };
   const done = (id) => (recs[id]?.cheered || 0) > 0; const KEY = GAME.slug + ':secret'; let asked = 0, bribed = false; const opened = () => { if (!bribed) try { bribed = localStorage.getItem(KEY) === '1'; } catch { /* private window */ } return bribed; };
   function refresh() { read(); const got = new Map((ctx.route?.places || []).filter((p) => p && p.id).map((p) => [p.id, p])); const ids = [...ORDER.filter((i) => i !== SECRET), ...[...got.keys()].filter((i) => !ORDER.includes(i)), SECRET]; const rest = [...got.keys()].filter((i) => i !== SECRET);
-    list = ids.map((id) => { const p = got.get(id); const locked = id === SECRET && !(p && (opened() || (rest.length && rest.every(done)))); return { id, p, state: locked ? 'locked' : p ? 'open' : 'stretch', rec: recs[id] || null }; }); }
+    list = ids.map((id) => { const p = got.get(id); const locked = id === SECRET && !(p && (opened() || (rest.length && rest.every((q) => FAR.includes(q) || done(q))))); return { id, p, state: locked ? 'locked' : p ? 'open' : 'stretch', rec: recs[id] || null }; }); }
   const cur = () => list[idx]; const label = (e) => e.state === 'locked' ? 'CLASSIFIED' : e.state === 'stretch' ? 'SANTA IS STRETCHING' : dossierFor(e.id, e.p).name.toUpperCase();
 
   // ---------------------------------------------------------------- 3D, built on first use

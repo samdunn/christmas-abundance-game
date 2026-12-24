@@ -104,9 +104,9 @@ export async function createBodies(ctx) {
 
   // ---- solver
   function step(h) {
-    const press = awake > AWAKE ? 1 + 5 * (awake - AWAKE) / AWAKE : 1; awake = 0; head.fill(-1); nBig = 0;
+    const GH = G * (.2 + .8 * (ctx.route?.place?.gravity ?? 1)) * h; const press = awake > AWAKE ? 1 + 5 * (awake - AWAKE) / AWAKE : 1; awake = 0; head.fill(-1); nBig = 0;
     for (let i = 0; i < N; i++) { const s = st[i]; if (!s) continue; if (s === 1) { awake++;
-        vy[i] -= G * h; const f = 1 / (1 + dr[i] * h), g = 1 / (1 + ad[i] * h); vx[i] *= f; vy[i] *= f; vz[i] *= f; wx[i] *= g; wy[i] *= g; wz[i] *= g; px[i] += vx[i] * h; py[i] += vy[i] * h; pz[i] += vz[i] * h; sup[i] = 0;
+        vy[i] -= GH; const f = 1 / (1 + dr[i] * h), g = 1 / (1 + ad[i] * h); vx[i] *= f; vy[i] *= f; vz[i] *= f; wx[i] *= g; wy[i] *= g; wz[i] *= g; px[i] += vx[i] * h; py[i] += vy[i] * h; pz[i] += vz[i] * h; sup[i] = 0;
         const ax = wx[i] * h * .5, ay = wy[i] * h * .5, az = wz[i] * h * .5, x = qx[i], y = qy[i], z = qz[i], w = qw[i]; let nx = x + ax * w + ay * z - az * y, ny = y + ay * w + az * x - ax * z, nz = z + az * w + ax * y - ay * x, nw = w - ax * x - ay * y - az * z; const l = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz + nw * nw); qx[i] = nx * l; qy[i] = ny * l; qz[i] = nz * l; qw[i] = nw * l; }
       if (rad[i] * 2 > CELL) big[nBig++] = i; else { const c = cellOf(Math.floor(px[i] / CELL), Math.floor(pz[i] / CELL)); next[i] = head[c]; head[c] = i; } }
     for (let i = 0; i < N; i++) { if (st[i] !== 1) continue; const cx = Math.floor(px[i] / CELL), cz = Math.floor(pz[i] / CELL);
@@ -152,16 +152,17 @@ export async function createBodies(ctx) {
     fragmentShader: `uniform vec3 uCol; varying vec2 vS; varying vec3 vN2;\n#include <common>\n#include <fog_pars_fragment>\nvoid main(){ vec3 n = vN2/max(length(vN2), 1e-4); float l = abs(n.y)*.6+.22+.8*pow(abs(dot(n, normalize(vec3(.45,.75,.48)))),14.); l *= mix(1., .62, smoothstep(.62,.72,abs(vS.y))*(1.-smoothstep(.8,.9,abs(vS.y))))*(.94+.06*sin(vS.y*31.)); gl_FragColor = vec4(uCol*l*1.35, 1.);\n#include <fog_fragment>\n}` });
   function tails() { const P = [], I = [], n = Q ? 20 : 10; for (const k of [0, 1]) { const b = P.length / 3; for (let i = 0; i <= n; i++) { const u = i / n; P.push(u, -1, k, i === n ? u - .075 : u, 0, k, u, 1, k); if (i < n) { const a = b + i * 3; I.push(a, a + 1, a + 4, a, a + 4, a + 3, a + 1, a + 2, a + 5, a + 1, a + 5, a + 4); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; }
   const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _z = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
+  const swell = (p, t) => { const g = ctx.route?.place?.parcel ?? 1; if (g === 1 || p.kind === 'big') return 1; const u = Math.min(1, Math.max(0, (t - .06) / .62)); return 1 + (g - 1) * u * u * (3 - 2 * u); }; // elfvillage.js: he did not adjust the size, and on the way down that starts to show
   function mkPay(kind, idx) {
     const p = { kind, on: false, idx, last: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), t0: 0, seen: 0, axis: new THREE.Vector3(1, 0, 0), size: 1, yaw: 0 };
     if (kind !== 'coal') { p.tail = new THREE.Mesh(tailGeo, tailMat.clone()); p.tail.frustumCulled = false; p.tail.visible = false; scene.add(p.tail); }
     p.api = { move(pos, t01 = 0) {
         if (!p.on) return; const T = ctx.time - p.t0; if (p.seen++) { _d.subVectors(pos, p.last); if (_d.lengthSq() > 1e-6) { _d.normalize(); p.dir.lerp(_d, .35).normalize(); } } p.last.copy(pos); p.axis.crossVectors(UPV, p.dir); if (p.axis.lengthSq() < .01) p.axis.set(1, 0, 0); p.axis.normalize();
         const sat = kind === 'big' && (p.sat || (p.seen === 1 && t01 >= 1)); if (sat && !p.sat) { p.sat = true; p.tail.visible = false; p.yaw = .5; } // the big one has landed: jelly wobble, then it just sits there
-        const pop = sat ? 1 : Math.min(1, T / .16), k = p.size * (.35 + .65 * (1 - (1 - pop) * (1 - pop)) + .16 * Math.sin(pop * Math.PI)), u1 = 1 - Math.min(1, t01), spin = kind === 'big' ? -6.283 * u1 * u1 * (1 + .4 * u1) : T * (kind === 'coal' ? 7.5 : 9.5); _q.setFromAxisAngle(p.axis, spin); _q2.setFromAxisAngle(UPV, p.yaw); _q.multiply(_q2);
+        const pop = sat ? 1 : Math.min(1, T / .16), sw = swell(p, t01), k = p.size * sw * (.35 + .65 * (1 - (1 - pop) * (1 - pop)) + .16 * Math.sin(pop * Math.PI)), u1 = 1 - Math.min(1, t01), spin = kind === 'big' ? -6.283 * u1 * u1 * (1 + .4 * u1) : T * (kind === 'coal' ? 7.5 : 9.5); _q.setFromAxisAngle(p.axis, spin); _q2.setFromAxisAngle(UPV, p.yaw); _q.multiply(_q2);
         if (kind === 'coal') { _m.compose(pos, _q, _s.setScalar(k * .8)); _m.toArray(dM, (nDeb + p.idx) * 16); deb._matricesTexture.needsUpdate = true; (ctx.fx?.lumpTrail ?? ctx.fx?.coal?.lumpTrail)?.(pos, p.dir, p); }
         else if (sat) { const w = Math.exp(-T * 3.6) * Math.cos(T * 15) * .3 + .012 * Math.sin(T * 2.1), sy = 1 - w, sx = 1 + w * .55; _a.copy(pos); _a.y = p.hy * sy; _q.setFromAxisAngle(p.axis.set(0, 0, 1), Math.sin(T * 11) * Math.exp(-T * 3) * .07).multiply(_q2); _m.compose(_a, _q, _s.set(sx, sy, sx)); _m.toArray(hero.m.instanceMatrix.array, p.idx * 16); hero.dirty = true; }
-        else { _m.compose(pos, _q, _s.setScalar(k / p.size)); _m.toArray(hero.m.instanceMatrix.array, p.idx * 16); hero.dirty = true; const u = p.tail.material.uniforms; u.uO.value.copy(pos); u.uDir.value.copy(p.dir).negate(); u.uT.value = ctx.time; u.uSc.value = p.size * .72 * pop; }
+        else { _m.compose(pos, _q, _s.setScalar(k / p.size)); _m.toArray(hero.m.instanceMatrix.array, p.idx * 16); hero.dirty = true; const u = p.tail.material.uniforms; u.uO.value.copy(pos); u.uDir.value.copy(p.dir).negate(); u.uT.value = ctx.time; u.uSc.value = p.size * .72 * pop * Math.sqrt(sw); }
       }, end() { if (!p.on) return; p.on = false; payLive--; if (kind === 'coal') { deb.setVisibleAt(nDeb + p.idx, false); if (!payLive && !debLive) deb.visible = false; } else { hero.m.instanceMatrix.array.fill(0, p.idx * 16, p.idx * 16 + 16); hero.dirty = true; p.tail.visible = false; } } };
     return p;
   }

@@ -4,6 +4,7 @@ import { toScreen } from '../core/bend.js';
 const V = THREE.Vector3, clamp = THREE.MathUtils.clamp;
 
 export function createToss(ctx, run) {
+  const light = () => 1 - (ctx.route?.place?.gravity ?? 1); // 0 on Earth. On the moon (.6) a throw takes a third longer, goes twice as high and hangs at the top; it lands on the same house all the same
   const r = ctx.run, S = r.sleigh, fly = []; const scr = {}, tmp = new V(), nose = new V(), aim = new V(); let cool = 0, hold = 0;
   // laser from the Nose: a thin hot core and a soft glow, plus a dot where it lands
   const L = new THREE.Group(); const mk = (rad, col, op) => { const g = new THREE.CylinderGeometry(rad, rad, 1, 6, 24, true); g.translate(0, .5, 0); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.frustumCulled = false; L.add(m); return m; };
@@ -34,7 +35,7 @@ export function createToss(ctx, run) {
   // a tap on a house means that house, wall or chimney, as long as the sleigh can reach it
   function under(x, y) {
     const W = innerWidth, H = innerHeight, f = H / (2 * Math.tan(ctx.camera.fov * Math.PI / 360)); let best = null, bs = 1e9;
-    for (const h of ctx.route.houses) {
+    for (const h of ctx.extras.targets()) {
       if (h.served || h.pending) continue; const c = h.chimney, dz = S.pos.z - c.z; if (dz < near - 3 || dz > far() + 10 || Math.abs(c.x - S.pos.x) > 27) continue;
       toScreen(c, ctx.camera, W, H, scr); if (scr.behind) continue; const x0 = scr.x, y0 = scr.y, half = 5 * f / scr.dist; tmp.copy(c).setY(0); toScreen(tmp, ctx.camera, W, H, scr); if (scr.behind) continue;
       const ex = scr.x - x0, ey = scr.y - y0, k = clamp(((x - x0) * ex + (y - y0) * ey) / (ex * ex + ey * ey + 1e-6), 0, 1), d = Math.hypot(x - x0 - ex * k, y - y0 - ey * k); if (d > half + 26) continue; const s = d / half + dz * .004; if (s < bs) /* nearest to the middle of a house, so a small one behind a big one can be hit too */ { bs = s; best = h; }
@@ -47,7 +48,7 @@ export function createToss(ctx, run) {
   }
   function launch(kind, to, house, T) {
     const from = new V(); if (ctx.hero?.muzzle) ctx.hero.muzzle(kind, from); if (!from.lengthSq() || Math.abs(from.z - S.pos.z) > 30) from.copy(S.pos).add(tmp.set(0, 1.5, 0));
-    let tr = null; try { tr = ctx.fx?.trail?.(kind); } catch {} const o = { kind, from, to: to.clone(), house, T, t: 0, arc: kind === 'big' ? 9 : 2.6 + from.distanceTo(to) * .05, vis: visual(kind), tr, pos: from.clone(), prev: from.clone() }; fly.push(o); ctx.bus.emit('toss', { kind, from, to: o.to, house, T }); return o;
+    let tr = null; try { tr = ctx.fx?.trail?.(kind); } catch {} const o = { kind, from, to: to.clone(), house, T, t: 0, arc: kind === 'big' ? 9 : (2.6 + from.distanceTo(to) * .05) * (1 + light() * 1.7), hang: kind === 'big' ? 0 : light() * .11, vis: visual(kind), tr, pos: from.clone(), prev: from.clone() }; fly.push(o); ctx.bus.emit('toss', { kind, from, to: o.to, house, T }); return o;
   }
   // at: {x, y} of a tap on the street
   function toss(kind, at) {
@@ -58,7 +59,7 @@ export function createToss(ctx, run) {
     let h = on || (at && !at.mouse && under(at.x, at.y)) || (slipT > 0 && slip && !slip.served && !slip.pending && S.pos.z - slip.chimney.z > 7 && (kind === 'coal') === !!slip.info.naughty ? slip : r.lock); slip = null;
     // the marker jumped to this house a blink ago and it wants the other thing: nobody can have meant that, so the throw finds somebody who does
     if (h && h === r.lock && !on && ctx.route.plan.on && !ctx.aim.own && ctx.realTime - lockedAt < .2 && (kind === 'coal') !== !!h.info.naughty) h = ctx.aim.pick(kind); if (h && ctx.powers?.fixKind) kind = ctx.powers.fixKind(h, kind) || kind;
-    if (h) { const d = S.pos.distanceTo(h.chimney); const T = ctx.route.plan.on ? clamp(d / 160, .3, .55) : clamp(d / (64 + r.speed * .55), .36, .82); h.pending = 1; try { h.incoming?.(kind, T); } catch (e) { console.error(e); } launch(kind, h.chimney, h, T); if (r.lock === h || !r.lock) { r.lock = null; ctx.bus.emit('lock', { house: null }); } }
+    if (h) { const d = S.pos.distanceTo(h.chimney); const T = (ctx.route.plan.on ? clamp(d / 160, .3, .55) : clamp(d / (64 + r.speed * .55), .36, .82)) * (1 + light() * .55); h.pending = 1; try { h.incoming?.(kind, T); } catch (e) { console.error(e); } launch(kind, h.chimney, h, T); if (r.lock === h || !r.lock) { r.lock = null; ctx.bus.emit('lock', { house: null }); } }
     else { aimAt(aim); let p = null; try { p = ctx.props?.hitTest?.(aim, 13); } catch (e) { console.error(e); } if (p) aim.set(p.x, Math.min(2, p.h * .6), p.z); launch(kind, aim, null, .42); } // no house there: a snowman, a car, a tree, and if there is really nothing the street far ahead, never the ground below him
     ctx.hero?.toss?.(kind, h ? h.chimney : aim);
   }
@@ -67,7 +68,7 @@ export function createToss(ctx, run) {
   function land(o) {
     o.vis.end?.(); o.tr?.end?.();
     if (o.big) { if (r.big) { r.big.landed = true; bigBox(o.to); } return; }
-    if (o.house) { run.resolve(o.house, o.kind); return; }
+    if (o.house?.mover) { ctx.extras.hit(o.house, o.kind); return; } if (o.house) { run.resolve(o.house, o.kind); return; }
     let prop = null; try { prop = ctx.props?.hitTest?.(o.to, 3.4); } catch (e) { console.error(e); } const what = prop?.what || prop?.kind || (Math.abs(o.to.x) < 6 ? 'street' : 'yard');
     if (prop) { try { ctx.props.smash(prop, o.kind, tmp.set(S.vel.x * .2, 4, -r.speed * .5)); } catch (e) { console.error(e); } } const p = o.to.clone();
     if (o.kind === 'gift') { ctx.fx?.cheerBurst?.(p, { power: .55, floorY: 0 }); ctx.fx?.burst?.('present', p, { n: 5, speed: 8 }); } else { ctx.fx?.coalBlast?.(p, { power: .5, floorY: 0 }); }
@@ -77,7 +78,7 @@ export function createToss(ctx, run) {
   let boxVis = null; function bigBox(p) { boxVis?.end?.(); boxVis = visual('big'); boxVis.move(p, 1); boxVis.pos = p.clone(); } ctx.bus.on('big:boom', () => { boxVis?.end?.(); boxVis = null; }); ctx.bus.on('run:start', () => { boxVis?.end?.(); boxVis = null; for (const o of fly) { o.vis.end?.(); o.tr?.end?.(); if (o.house) o.house.pending = 0; } fly.length = 0; });
   function update(dt, input) {
     cool -= dt; hold -= dt; slipT -= dt; const prev = r.lock; if (r.active && !r.over) r.lock = hold > 0 && !ctx.route.plan.on ? r.lock : pick(input); else r.lock = input.auto ? pick(input) : null; if (r.lock !== prev) { lockedAt = ctx.realTime; if (prev && input.mode === 'touch' && !ctx.route.plan.on) { slip = prev; slipT = .2; } hold = ctx.route.plan.on ? 0 : .05; ctx.bus.emit('lock', { house: r.lock }); }
-    for (let i = fly.length - 1; i >= 0; i--) { const o = fly[i]; o.t += dt; const u = Math.min(1, o.t / o.T); o.prev.copy(o.pos); o.pos.lerpVectors(o.from, o.to, o.kind === 'big' ? u : u * (.55 + .45 * u)); const e = o.kind === 'big' ? u : u; o.pos.y = THREE.MathUtils.lerp(o.from.y, o.to.y, e * e * .55 + e * .45) + o.arc * 4 * e * (1 - e); o.vis.move(o.pos, u); o.tr?.move?.(o.pos); if (u >= 1) { fly.splice(i, 1); land(o); } }
+    for (let i = fly.length - 1; i >= 0; i--) { const o = fly[i]; o.t += dt; const u0 = Math.min(1, o.t / o.T), u = u0 + o.hang * Math.sin(u0 * 6.2832); if (o.house?.mover) o.to.copy(o.house.chimney); /* it drives on, the throw goes after it */ o.prev.copy(o.pos); o.pos.lerpVectors(o.from, o.to, o.kind === 'big' ? u : u * (.55 + .45 * u)); const e = o.kind === 'big' ? u : u; o.pos.y = THREE.MathUtils.lerp(o.from.y, o.to.y, e * e * .55 + e * .45) + o.arc * 4 * e * (1 - e); o.vis.move(o.pos, u); o.tr?.move?.(o.pos); if (u0 >= 1) { fly.splice(i, 1); land(o); } }
     if (boxVis?.pos) boxVis.move(boxVis.pos, 1);
     ring.visible = r.active && !r.over && ctx.route.plan.on && !ctx.chase.hero.on; if (ring.visible) { const h = r.lock; if (h) spot.copy(h.chimney).setY(h.chimney.y + .7); else aimAt(spot); if (ring.position.distanceToSquared(spot) > 6400) ring.position.copy(spot); ring.position.lerp(spot, 1 - Math.exp(-(h ? 24 : 40) * dt)); const s = (h ? 5.6 : 8) * (1 + Math.sin(ctx.realTime * 9) * .05); ring.scale.setScalar(s); ring.rotation.y = ctx.realTime * 1.6; ring.material.depthTest = !h; ring.material.color.lerp(h ? h.info.naughty ? RING.coal : RING.gift : RING.free, 1 - Math.exp(-20 * dt)); }
     const h = r.lock, on = !!h && !ctx.chase.hero.on; L.visible = on; dot.visible = on; if (on) { if (ctx.hero?.nose) ctx.hero.nose(nose); else nose.copy(S.pos).add(tmp.set(0, -1, -14)); const d = nose.distanceTo(h.chimney); L.position.copy(nose); L.lookAt(h.chimney); L.rotateY(Math.PI); const f = .8 + Math.sin(ctx.realTime * 50) * .2; core.scale.set(1, 1, d); glow.scale.set(1.2 + f * .4, 1.2 + f * .4, d); core.material.opacity = .75 + f * .2; dot.position.copy(h.chimney); dot.scale.setScalar(2.2 + f * .8); }

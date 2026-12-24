@@ -1,5 +1,9 @@
 // Endless ground: one bent grid that follows the camera, painted in the shader from world position. Receives the moon's shadows and the blast lights.
 //   createGround(ctx) -> { update(dt), setPlace(place), mesh, material, uniforms }
+// ground.craters 0..1: bowls with a bright lip in the yards, two sizes (moon.js)
+// ground.lava 0..1: cracked plates with glowing seams and two gutters full of it (hell.js)
+// ground.sawdust 0..1: swept up against the homes, blown into streaks between them, with shavings on top (elfvillage.js)
+// ground.cloud 0..1: billows instead of drifts, and a street painted in six soft stripes (heaven.js)
 // place.palette = {snow, shade, road, kerb, walk, slush, glow}  place.ground = {road 0..1, wet 0..1, ruts 0..1, cobble 0..1, water 0..1, sparkle 0..1, tracks 0..1, cross 0..1, waves 0..1, pools 0..1}
 import * as THREE from 'three';
 import { noiseTexture } from './sky.js';
@@ -14,6 +18,11 @@ varying vec3 vGW; uniform float uPL; uniform sampler2D tN; uniform vec3 uSnow, u
 uniform vec4 uA; // road, wet, ruts, cobble
 uniform vec4 uB4; // water, sparkle, tracks, cross
 uniform vec2 uC2; // waves, pools
+uniform vec2 uLv; uniform sampler2D tC; // lava: how much, how bright; the cracks
+uniform float uCr; // craters
+uniform float uCl; // cloud
+uniform float uSw; // sawdust
+vec3 gBow(float x){ x = clamp(x, 0., .999)*6.; float i = floor(x), f = smoothstep(.80, 1., x-i); vec3 a = i < 1. ? vec3(.86,.17,.24) : i < 2. ? vec3(.95,.38,.13) : i < 3. ? vec3(.95,.70,.20) : i < 4. ? vec3(.22,.66,.38) : i < 5. ? vec3(.16,.44,.92) : vec3(.42,.25,.86), b = i < 1. ? vec3(.95,.38,.13) : i < 2. ? vec3(.95,.70,.20) : i < 3. ? vec3(.22,.66,.38) : i < 4. ? vec3(.16,.44,.92) : vec3(.42,.25,.86); return mix(a, b, f); }
 uniform vec4 uF; // the fork: where it splits, on, side that was picked, how far that is
 float gH(float n){ return fract(sin(n*127.1+3.7)*43758.5453); }
 float gH2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -59,12 +68,24 @@ float soft = 1.-carve*.88; vec2 slope = vec2(hx,hz)*2.1*soft + vec2(mx,mz)*.70*s
 #ifdef G_HI
 slope += (vec2(texture2D(tN,(gp+vec2(.10,0.))*vec2(.21,.17)).g, texture2D(tN,(gp+vec2(0.,.10))*vec2(.21,.17)).g)-n3.g)*.95*gNear*(1.-road*.4);
 #endif
+float clC = 0.; if (uCl > .001) { float s1 = clamp((n1.r-.5)*14., -1., 1.), s2 = clamp((n2.r-.5)*9., -1., 1.); slope = slope*.55+(vec2(hx,hz)*s1*2.3+vec2(mx,mz)*s2*1.0)*soft*uCl; clC = (exp(-abs(n1.r-.5)*20.)*.62+exp(-abs(n2.r-.5)*12.)*.40)*soft*uCl; } // round tops, and a blue crease where two of them meet
 float wv = 0.; if (uC2.x > .001) { wv = sin(gp.x*1.1+gp.y*.35+uGT*1.1+n2.r*6.)*.5+sin(gp.x*-.6+gp.y*.9-uGT*.8+n1.g*8.)*.5; slope += vec2(cos(gp.x*1.1+gp.y*.35+uGT*1.1+n2.r*6.), cos(gp.y*.9-gp.x*.6-uGT*.8+n1.g*8.))*.10*uC2.x; }
+float crD = 0., crL = 0.; if (uCr > .001) for (int i = 0; i < 2; i++) { // craters: at most one of each size per square, all of it inside its square
+  float cs = i == 0 ? 15. : 5.4; vec2 cq = gp/cs+float(i)*vec2(.37,.61), id = floor(cq); float h1 = gH2(id+float(i)*17.3), h2 = gH2(id+31.7), h3 = gH2(id+57.1); if (h1 < (i == 0 ? .36 : .46)) continue;
+  float R = .15+.23*h2*h2; vec2 o = cq-id-.5-(vec2(h3, fract(h3*17.))-.5)*(1.-2.*R-.14); float L = length(o), q = L/R+(n3.r-.5)*.20; if (q > 1.65) continue;
+  float lip = exp(-sq((q-1.)*4.4)), bowl = 1.-smoothstep(.45,1.,q), k = uCr*(1.-carve)*(1.-smoothstep(1.35,1.65,q)*.9); slope += o/max(L,1e-4)*(smoothstep(.12,.8,q)*step(q,1.)*.95-(q-1.)*4.4*lip*1.25)*k; crD = max(crD, bowl*k); crL = max(crL, lip*k); }
 // colour: broad brush strokes between lit snow and blue hollow
 float hollow = clamp(.46-(n1.r-.5)*1.25-(n2.r-.5)*.26+(n3.b-.5)*.10, 0., 1.); float strokes = texture2D(tN, vec2(gp.x*.019+gp.y*.031, gp.y*.012-gp.x*.02)).b;
 vec3 col = mix(uSnow, uShade, smoothstep(.30,.95,hollow+(strokes-.5)*.30)*.55*soft); col *= .96+.09*strokes;
 col = mix(col, uShade*1.15, clamp(stray*.55+feet*.65, 0., 1.)); col = mix(col, uSnow*1.06, bank*.55*n3.r);
-vec3 roadC = uRoad*(.78+.5*n3.b); if (uA.w > .001) { vec2 cq = gp*vec2(1.55,1.9); cq.x += .5*mod(floor(cq.y),2.); vec2 cf = abs(fract(cq)-.5); float cob = 1.-smoothstep(.34,.48,max(cf.x,cf.y)); roadC *= mix(1., mix(.45, .85+.45*gH2(floor(cq)), cob), uA.w*mix(.35,1.,gNear)); }
+if (uCr > .001) { col = mix(col, uShade*.92, crD*.50); col = mix(col, uSnow*1.16, crL*.42); }
+if (uCl > .001) col = mix(mix(col, uSnow, .35*uCl), uShade, clamp(clC, 0., 1.)*.55);
+if (uSw > .001) { float hq = length(max(abs(vec2(hv,hu-.6))-vec2(2.4,2.6), 0.)); float sd = max(smoothstep(.49,.60, n1.g*.52+n2.r*.48+(n3.b-.5)*.20)*.80, (1.-smoothstep(.8,4.4, hq+(n2.g-.5)*5.))*home*.95)*uSw*(1.-road); vec3 dust = vec3(.84,.54,.25)*(.86+.30*n3.b)*(.92+.16*strokes); 
+#ifdef G_HI
+  if (gNear > .01) { vec2 wq = gp*1.35, wi = floor(wq); float wh = gH2(wi); if (wh > .52) { vec2 q = fract(wq)-.5-(vec2(gH2(wi+3.7), gH2(wi+9.1))-.5)*.4; float wa = wh*40.; q = vec2(q.x*cos(wa)-q.y*sin(wa), q.x*sin(wa)+q.y*cos(wa)); float cu = exp(-sq((length(q*vec2(1.,1.7))-.20)*19.))*smoothstep(-.10,.06,q.x); dust = mix(dust, vec3(1.,.74,.40), cu*gNear*.8); } }
+#endif
+  col = mix(col, dust, sd*.80); }
+vec3 roadC = uRoad*(.78+.5*n3.b); if (uCl > .001) { float worn = smoothstep(.50,.74, slN)*.55+.14; roadC = mix(roadC, mix(gBow((rx0+wob*.30+(n3.r-.5)*.30)/8.4+.5)*(.82+.36*n3.b), uSnow, worn), uCl); } if (uA.w > .001) { vec2 cq = gp*vec2(1.55,1.9); cq.x += .5*mod(floor(cq.y),2.); vec2 cf = abs(fract(cq)-.5); float cob = 1.-smoothstep(.34,.48,max(cf.x,cf.y)); roadC *= mix(1., mix(.45, .85+.45*gH2(floor(cq)), cob), uA.w*mix(.35,1.,gNear)); }
 vec3 sl = mix(uSlush, uSnow, .35*n3.r+.25*n2.b); roadC = mix(roadC, sl, slush*.60); col = mix(col, roadC, road); col = mix(col, uWalk*(.86+.28*n3.b), max(walk*.62, max(drive*.55, path*.6))); 
 float wet = clamp(road*(1.-slush*.85)*(.55+.45*smoothstep(.35,.6,n2.g))+rut*road*.5, 0., 1.)*uA.y + uB4.x*(1.-step(.01,uA.x)*(1.-road)); wet = clamp(wet, 0., 1.);
 // ambient occlusion painted in: under the banks, inside tracks, beside the houses
@@ -72,13 +93,19 @@ float ao = 1.-.30*gBand(dRoad-.10,.10,.38)*uA.x*(1.-road*.4)-.34*feet-.22*stray;
 // warm pools: street lamps on both kerbs, windows of the two rows
 float lz2 = (uPh-gp.y-(side < 0. ? -1.2 : 11.))/22., lampZ = (floor(lz2+.5)-lz2)*22.; float lampD = length(vec2(ax-6.25, lampZ)); float gWarm = exp(-lampD*lampD*.050)*.80*uC2.y*(1.-noLamp);
 { float panes = .74+.26*smoothstep(-.2,.7,cos(hv*2.05)); float front = smoothstep(3.4,4.8,hu)*exp(-max(hu-4.6,0.)*.27)*(1.-smoothstep(3.4,7.2,abs(hv)))*panes; gWarm += hd.x*uC2.y*(front*1.05 + exp(-hs*.55)*.22)*(1.-road*.6)*(1.-smoothstep(8.6,10.9,abs(rel.y))); }
+vec3 lvE = vec3(0.); if (uLv.x > .001) { // some fields are hot, some have cooled; nothing glows on the road itself but hair cracks
+  vec3 ck = texture2D(tC, gp*.024+(n2.rg-.5)*.020).rgb, cf = texture2D(tC, gp.yx*.071+.3).rgb; float open = 1.-max(road, max(walk*.6, max(drive, path))), heat = smoothstep(.47,.68, n1.r*.6+n1.g*.4+.03*sin(uGT*.6+n1.b*20.));
+  float seam = ck.r*(.16+.84*heat)*(.10+.90*open)+cf.r*.34*heat*open, wide = (ck.g*(.05+.42*heat)+cf.g*.10*heat)*(.12+.88*open);
+  float fl = texture2D(tN, vec2(gp.x*.16, gp.y*.05-uGT*.022*side)).g*.65+texture2D(tN, vec2(gp.x*.4+.3, gp.y*.13-uGT*.05*side)).r*.35, gx = ra-5.55+wob*.30, gut = gBand(gx, .40, .13)*uA.x*(1.-drive)*(1.-noLamp), hot = smoothstep(.36,.60, fl+.10*gBand(gx,.16,.2));
+  col *= mix(vec3(1.), vec3(.76)+.44*ck.b, open*uLv.x); col = mix(col, vec3(.05,.02,.06), gut*uLv.x); lvE = (mix(vec3(1.,.16,.02), vec3(1.,.62,.16), seam)*seam*2.3+vec3(1.,.17,.05)*wide*.42+mix(vec3(.26,.02,.02), vec3(1.5,.50,.08), hot)*gut+vec3(1.,.22,.05)*exp(-abs(gx)*1.7)*.15*uA.x*(1.-gut))*uLv.x*uLv.y; }
+lvE += col*vec3(.15,.17,.34)*uCl; // daylight finds its way into every shadow
 gWarm *= .82+.36*strokes; float gW1 = clamp(gWarm,0.,1.); diffuseColor.rgb = col*ao*mix(vec3(1.), vec3(.95,.66,.34), pow(gW1,.7)*.9);
 `;
 const ROUGH = /* glsl */`float roughnessFactor = mix(mix(.92,.72,hollow*.5), mix(.20,.46,n3.g), wet);`;
 const NORMAL = /* glsl */`
 vec3 gN = normalize(vec3(-slope.x*mix(1.,.16,wet), 1., -slope.y*mix(1.,.16,wet))); normal = normalize((viewMatrix*vec4(gN,0.)).xyz); vec3 nonPerturbedNormalG = normal;`;
 const GLOW = /* glsl */`
-totalEmissiveRadiance += (.35+.65*col)*ao*uWarm*gWarm*(.62+.38*gW1)*(1.-wet*.5);
+totalEmissiveRadiance += lvE; totalEmissiveRadiance += (.35+.65*col)*ao*uWarm*gWarm*(.62+.38*gW1)*(1.-wet*.5);
 { // wet reflections: stretched towards the viewer like in the picture, windows and lamps in warm strokes, moon in one cold streak
   vec3 V = normalize(cameraPosition - vGW); float fr = pow(clamp(1.-V.y, 0., 1.), 3.5)*.9+.10; float ripple = (texture2D(tN, vec2(gp.x*.035+.2, gp.y*.26)).g-.5)*1.5+wv*.6; 
   float rl = exp(-sq((ax-3.7+ripple*.5)*1.25))*exp(-sq((lampZ-3.2-22.*floor((lampZ-3.2)/22.+.5))*.185)); float rw = exp(-sq((ax-1.9+ripple*.6)*.85))*exp(-sq((rel.y-3.5)*.20))*(1.-smoothstep(7.,10.8,abs(rel.y)))*hd.x*(1.-row)*.85;
@@ -90,7 +117,15 @@ totalEmissiveRadiance += (.35+.65*col)*ao*uWarm*gWarm*(.62+.38*gW1)*(1.-wet*.5);
 }`;
 
 const BASE = { snow: 0xdbe8ff, shade: 0x7d9be0, road: 0x20283f, kerb: 0xaebbe0, walk: 0xb2bfe2, slush: 0x8398c6, glow: 0xffa238 };
-const FEAT = { road: 1, wet: 1, ruts: 1, cobble: 0, water: 0, sparkle: 1, tracks: 1, cross: 0, waves: 0, pools: 1 };
+const FEAT = { road: 1, wet: 1, ruts: 1, cobble: 0, water: 0, sparkle: 1, tracks: 1, cross: 0, waves: 0, pools: 1, lava: 0, craters: 0, cloud: 0, sawdust: 0 };
+
+let crackTex = null;
+function cracks() { // tiling plates of cooled lava: R the seam, G its glow, B one value per plate. Only made for a place that asks for it
+  if (crackTex) return crackTex; const n = 256, d = new Uint8Array(n * n * 4), M = 23, h = (i) => { const s = Math.sin(i * 91.7 + 4.1) * 43758.5453; return s - Math.floor(s); }, P = [];
+  for (let i = 0; i < M; i++) { const x = h(i), y = h(i + 50); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (x + a > -.35 && x + a < 1.35 && y + b > -.35 && y + b < 1.35) P.push([x + a, y + b, i]); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = (x + .5) / n, v = (y + .5) / n; let a = null, b = null, da = 9, db = 9; for (const p of P) { const q = (p[0] - u) ** 2 + (p[1] - v) ** 2; if (q < da) { db = da; b = a; da = q; a = p; } else if (q < db) { db = q; b = p; } } const e = Math.abs(((a[0] + b[0]) / 2 - u) * (b[0] - a[0]) + ((a[1] + b[1]) / 2 - v) * (b[1] - a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1]); d.set([255 * Math.exp(-((e / .0062) ** 2)), 255 * Math.exp(-e / .026), 255 * h(a[2] + 200), 255], (y * n + x) * 4); }
+  const t = crackTex = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
 
 export function createGround(ctx) {
   const { scene, camera, run } = ctx; const C = (h) => new THREE.Color(h), v = (x) => ({ value: x }); const tN = noiseTexture();
@@ -101,7 +136,7 @@ export function createGround(ctx) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(I);
   const col = {}, colTo = {}; for (const n in BASE) { col[n] = C(BASE[n]); colTo[n] = C(BASE[n]); } const ft = { ...FEAT }, ftTo = { ...FEAT };
   const U = { tN: v(tN), uSnow: v(col.snow), uShade: v(col.shade), uRoad: v(col.road), uKerb: v(col.kerb), uWalk: v(col.walk), uSlush: v(col.slush), uWarm: v(C(0)), uSkyR: v(C(0x2c4b96)), uMoonR: v(C(0xbfd2ff)), uMoonD: v(new THREE.Vector3(-.2, .3, -.9)), uPL: v(1), uGT: v(0), uPh: v(30), tL: v(null),
-    uA: v(new THREE.Vector4(1, 1, 1, 0)), uB4: v(new THREE.Vector4(0, 1, 1, 1)), uC2: v(new THREE.Vector2(0, 1)), uF: v(new THREE.Vector4()) };
+    uA: v(new THREE.Vector4(1, 1, 1, 0)), uB4: v(new THREE.Vector4(0, 1, 1, 1)), uC2: v(new THREE.Vector2(0, 1)), uF: v(new THREE.Vector4()), uLv: v(new THREE.Vector2()), tC: v(tN), uCr: v(0), uCl: v(0), uSw: v(0) };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, metalness: 0 }); if ((ctx.quality ?? 2) > 0) mat.defines.G_HI = 1;
   mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvGW = (modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS).replace('#include <color_fragment>', '#include <color_fragment>\n' + MAIN).replace('#include <roughnessmap_fragment>', ROUGH).replace('#include <normal_fragment_maps>', NORMAL).replace('#include <emissivemap_fragment>', GLOW)
@@ -112,23 +147,23 @@ export function createGround(ctx) {
   ctx.bus?.on('hit', (e) => { if (e.house) state.set(e.house, { v: e.verdict, t: 0 }); });
   ctx.bus?.on('list:flip', (e) => { if (e.house && !state.get(e.house)) state.set(e.house, { v: null, t: 0 }); });
   function lots(dt) { // which lots are lit, and how strongly
-    const ch = ctx.route?.chunks; if (!ch || !ch.length) { if (phase === null) { phase = 30; for (let r = 0; r < ROWS; r++) for (let c = 0; c < 4; c++) { LT[(r * 4 + c) * 4] = .8; } lotTex.needsUpdate = true; } return; }
+    const joy = ctx.route?.place?.coalIsJoy, ch = ctx.route?.chunks; if (!ch || !ch.length) { if (phase === null) { phase = 30; for (let r = 0; r < ROWS; r++) for (let c = 0; c < 4; c++) { LT[(r * 4 + c) * 4] = .8; } lotTex.needsUpdate = true; } return; }
     const L = LAYOUT.lot, z0 = ch[0].z0; if (phase === null || Math.abs(((z0 - phase) / L) - Math.round((z0 - phase) / L)) > .01) { phase = z0; U.uPh.value = phase; }
     LT.fill(0);
     for (const c of ch) for (const l of c.lots) { const off = l.side < 0 ? L / 2 : 0, li = Math.round((phase - off - l.z) / L), r = ((li % ROWS) + ROWS) % ROWS, k = (r * 4 + (l.side > 0 ? 2 : 0) + (l.row ? 1 : 0)) * 4; const h = l.house;
       LT[k + 1] = (h ? h.group.position.x : l.x) - l.side * LAYOUT.rowX[l.row ? 1 : 0]; LT[k + 2] = (h ? h.group.position.z : l.z) - (phase - off - L * li); if (l.street) { LT[k + 3] = -1; continue; } if (!h) continue;
-      const s = state.get(h); let p = h.info?.naughty ? .30 : .85; if (s) { s.t += dt; const a = Math.min(1, s.t / .5); if (s.v === 'cheer') p = .85 + 1.0 * a; else if (s.v === 'wreck' || s.v === 'wrongCoal') p = Math.max(.12, (1 - a) * .8 + .12 + .10 * Math.sin(t * 9 + li)); } LT[k] = p; }
+      const s = state.get(h); let p = joy ? .5 : h.info?.naughty ? .30 : .85; if (s) { s.t += dt; const a = Math.min(1, s.t / .5); if (joy && s.v === 'wreck') p = .6 + .6 * a; else if (s.v === 'cheer') p = .85 + 1.0 * a; else if (s.v === 'wreck' || s.v === 'wrongCoal') p = Math.max(.12, (1 - a) * .8 + .12 + .10 * Math.sin(t * 9 + li)); } LT[k] = p; }
     lotTex.needsUpdate = true;
   }
   let t = 0, kP = 1, hi = (ctx.quality ?? 2) > 0;
-  const push = () => { U.uA.value.set(ft.road, ft.wet, ft.ruts, ft.cobble); U.uB4.value.set(ft.water, ft.sparkle, ft.tracks, ft.cross > .5 ? 1 : 0); U.uC2.value.set(ft.waves, ft.pools); };
+  const push = () => { U.uA.value.set(ft.road, ft.wet, ft.ruts, ft.cobble); U.uB4.value.set(ft.water, ft.sparkle, ft.tracks, ft.cross > .5 ? 1 : 0); U.uC2.value.set(ft.waves, ft.pools); U.uLv.value.x = ft.lava; U.uCr.value = ft.craters; U.uSw.value = ft.sawdust; U.uCl.value = ft.cloud; };
   const api = { mesh, material: mat, uniforms: U, LAYOUT,
-    setPlace(place) { const p = place?.palette || {}, gr = place?.ground || {}; for (const n in BASE) colTo[n].set(p[n] ?? (n === 'walk' && p.kerb !== undefined ? p.kerb : n === 'slush' && p.snow !== undefined ? p.shade ?? p.snow : BASE[n])); for (const n in FEAT) ftTo[n] = +(gr[n] ?? FEAT[n]); kP = 0; },
+    setPlace(place) { const p = place?.palette || {}, gr = place?.ground || {}; for (const n in BASE) colTo[n].set(p[n] ?? (n === 'walk' && p.kerb !== undefined ? p.kerb : n === 'slush' && p.snow !== undefined ? p.shade ?? p.snow : BASE[n])); for (const n in FEAT) ftTo[n] = +(gr[n] ?? FEAT[n]); if (ftTo.lava > 0) U.tC.value = cracks(); kP = 0; },
     update(dt) { dt = Math.min(dt || 0, .1); t += dt; U.uGT.value = t % 1000; { const F = ctx.route?.fork, k = F ? F.k || 0 : 0; if (F) U.uF.value.set(F.z, 1, F.side, k * k * (3 - 2 * k)); else U.uF.value.y = 0; } const c = camera.position; mesh.position.set(0, 0, Math.round(c.z / 5.2) * 5.2); mesh.updateMatrixWorld();
       if ((lotClock += dt) > .05 || phase === null) { lots(lotClock); lotClock = 0; }
       const h = (ctx.quality ?? 2) > 0; U.uPL.value = h ? 1 : .75; if (h !== hi) { hi = h; if (h) mat.defines.G_HI = 1; else delete mat.defines.G_HI; mat.needsUpdate = true; }
       if (kP < 1) { const f0 = t < .2; kP = f0 ? 1 : Math.min(1, kP + dt / 2.5); const a = kP >= 1 ? 1 : 1 - Math.exp(-dt * 1.6); for (const n in col) col[n].lerp(colTo[n], a); for (const n in ft) ft[n] += (ftTo[n] - ft[n]) * a; push(); }
-      const dawn = ctx.sky?.dawn ?? run?.dawn ?? 0, pal = ctx.sky?.palette; U.uWarm.value.copy(col.glow).multiplyScalar(1.15 * (1 - .75 * dawn)); if (pal) { U.uSkyR.value.copy(pal.hor).lerp(pal.mid, .25 + .55 * dawn).multiplyScalar(1 - .45 * dawn); U.uMoonR.value.copy(pal.key); } if (ctx.sky?.dir) U.uMoonD.value.copy(ctx.sky.dir).setY(Math.max(.16, ctx.sky.dir.y * .55)).normalize(); },
+      const dawn = ctx.sky?.dawn ?? run?.dawn ?? 0, pal = ctx.sky?.palette; U.uLv.value.y = 1 - .55 * dawn; U.uWarm.value.copy(col.glow).multiplyScalar(1.15 * (1 - .75 * dawn)); if (pal) { U.uSkyR.value.copy(pal.hor).lerp(pal.mid, .25 + .55 * dawn).multiplyScalar(1 - .45 * dawn); U.uMoonR.value.copy(pal.key); } if (ctx.sky?.dir) U.uMoonD.value.copy(ctx.sky.dir).setY(Math.max(.16, ctx.sky.dir.y * .55)).normalize(); },
     dispose() { scene.remove(mesh); g.dispose(); mat.dispose(); lotTex.dispose(); } };
   push(); return api;
 }

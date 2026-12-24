@@ -33,7 +33,7 @@ void main(){
   float fl = smoothstep(tl - .14, tl, t), yaw = ph*3.; vec3 FX = vec3(cos(yaw), (fract(sd*17.) - .5)*.55, sin(yaw)), FY = vec3(-sin(yaw), (fract(sd*23.) - .5)*.55, cos(yaw));
   vec3 X = normalize(mix(M[0], FX, fl)), Y = normalize(mix(M[1], FY, fl)), N = cross(X, Y); N /= max(length(N), 1e-4);
   vec2 sz = kind < .5 ? vec2(1., .58) : kind < 1.5 ? vec2(.72) : kind < 2.5 ? vec2(.8) : kind < 3.5 ? vec2(.22, 1.9) : vec2(1.05);
-  float pop = smoothstep(0., .10, t)*(1. - smoothstep(life - 1.2, life, t))*smoothstep(mix(.9, 3., uClr), mix(4., 15., uClr), dist);
+  float pop = smoothstep(0., .10, t)*(1. - smoothstep(life - 1.2, life, t))*smoothstep(mix(.9, 3., CLR), mix(4., 15., CLR), dist);
   vec3 W = P + (X*position.x*sz.x + Y*position.y*sz.y)*a2.x*.5*pop;
   vec3 V = normalize(cameraPosition - W); float s = dot(N, V) < 0. ? -1. : 1.; N *= s;
   float ndl = dot(N, uMoon), heat = 1.9*exp(-t*.75)*(1. - .5*fl);
@@ -84,7 +84,7 @@ void main(){
   float a = smoothstep(0., .05, t)*(1. - smoothstep(life*.55, life, t))*gain, dist = distance(cameraPosition, P);
   PROJECT(P)
   float px = a2.x*uViewH*projectionMatrix[1][1]*.5/max(-mvPosition.z, .1), lo = uViewH*.0017 + .6, g = 1.; if (px < lo) { g = px/lo; px = lo; }
-  a *= g*smoothstep(mix(1.2, 5., uClr), mix(5., 22., uClr), dist); if (a < .004) DEAD
+  a *= g*smoothstep(mix(1.2, 5., CLR), mix(5., 22., CLR), dist); if (a < .004) DEAD
   px = min(px, uViewH*.05); gl_PointSize = px*2.7; vPx = px;
   #include <fog_vertex>
   vCol = vec4(pal*a3.z*tw*a, 1.);
@@ -126,7 +126,7 @@ attribute vec4 a0, a1, a2, a3; varying vec3 vN, vV, vA, vB; varying vec4 vU; var
 void main(){
   float t = ageOf(a0.w), life = a3.y; if (t < 0. || t > life) DEAD
   float kind = floor(a2.w/16.); vec3 S, N, S2, N2; float s = position.y; vec3 P = rib(s, a0, a1, t, a2.x, a2.z, kind, a3.x, S, N);
-  float dist = distance(cameraPosition, P), w = a2.y*(kind < .5 ? .55 + .45*sin(s*3.14) : 1.)*smoothstep(0., .15, t)*(1. - smoothstep(life - 1., life, t))*smoothstep(mix(2.5, 5., uClr), mix(9., 19., uClr), dist);
+  float dist = distance(cameraPosition, P), w = a2.y*(kind < .5 ? .55 + .45*sin(s*3.14) : 1.)*smoothstep(0., .15, t)*(1. - smoothstep(life - 1., life, t))*smoothstep(mix(2.5, 5., CLR), mix(9., 19., CLR), dist);
   if (kind > .5 && kind < 1.5) { w = max(w, dist*.0011); S = normalize(cross(cameraPosition - P, S)); }
   vec3 W = P + S*position.x*w*.5; vA = uPal[int(a2.w - kind*16. + .5)]; vB = uPal[int(a3.w + .5)]; vN = N; vV = cameraPosition - W; vU = vec4(position.x, s*a2.x/max(a2.y, .01), kind, a2.z); vT = t;
   PROJECT(W)
@@ -367,7 +367,7 @@ void main(){
   float det = vS.x*.68 + texture(uNoise, vQ*2.6 + vec3(0., 0., T*.05)).g*.32;
 #endif
   // how much of the coat is left: silhouettes, the area around the camera and old age all break up into loose flakes
-  float n = texture(uNoise, vQ*.8 + .37).b, d0 = K < 1.5 ? .34 : K < 2.5 ? .22 : K < 3.5 ? .74 : .30, dis = smoothstep(d0, .97, q)*1.25, keep = smoothstep(.02, K < 1.5 ? .60 : .42, nv)*smoothstep(mix(5., 10., uClr), mix(17., 34., uClr), dist)*(1. - smoothstep(n - .28, n + .14, dis)); if (K > .5 && K < 1.5) keep *= .80 - .25*smoothstep(.2, 1.4, T);
+  float n = texture(uNoise, vQ*.8 + .37).b, d0 = K < 1.5 ? .34 : K < 2.5 ? .22 : K < 3.5 ? .74 : .30, dis = smoothstep(d0, .97, q)*1.25, keep = smoothstep(.02, K < 1.5 ? .60 : .42, nv)*smoothstep(mix(5., 10., CLR), mix(17., 34., CLR), dist)*(1. - smoothstep(n - .28, n + .14, dis)); if (K > .5 && K < 1.5) keep *= .80 - .25*smoothstep(.2, 1.4, T);
   if (fk.x < .5) { if (keep < .72) discard; } else if (fk.z > keep*1.06) discard;
   float tree = step(2.5, K)*step(K, 3.5), heat = tree > .5 ? .30 + 1.3*exp(-T*2.) : .34 + 1.25*exp(-T*1.25), crease = 1. - smoothstep(.12, .62, det), under = smoothstep(.15, -.75, N.y);
   float l = .17 + .30*det + heat*(.80*crease*crease + .82*under + .22*max(-N.y, 0.)) + .10*(1. - nv) + 2.0*exp(-T*8.); if (K > .5 && K < 1.5) l += heat*(.30 + .45*smoothstep(.45, .0, vS.y)); if (K > 1.5 && K < 2.5) l += .9*exp(-T*3.); if (K > 3.5 && K < 4.5) l = l*.6 + .1; if (back) l = .55 + .5*heat;

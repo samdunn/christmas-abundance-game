@@ -9,7 +9,7 @@ Santa delivers Christmas cheer far too forcefully to everyone on the naughty
 and nice list. Nice houses get a present and disappear under glitter. Naughty
 houses get coal. Fly low, read the sign over each house, keep the streak going
 and take the tour from suburbia to Paris, Tokyo, Santorini, Australia, Boston
-and New York.
+and New York, then on to Hell, Heaven, the Moon and Elf Village.
 
 It runs in the browser on [three.js](https://threejs.org) r187 and WebGL2, in
 plain JavaScript modules with no framework. Streets, houses, snow, explosions,
@@ -92,8 +92,9 @@ Before you publish a version of your own, give it its own name and art. See
 ## Credits
 
 Made by [Sam Dunn](https://samdunn.org) with AI tools. The code was written
-with Claude. The Santa models were made with OpenAI Codex, and the concept art,
-logo sketches and reference sheets with OpenAI's image tools.
+with Claude. The Santa models were made with OpenAI Codex, and so were the
+shapes of the sleighs for Hell, Heaven, the Moon and Elf Village. The concept
+art, logo sketches and reference sheets were made with OpenAI's image tools.
 
 - [three.js](https://threejs.org), MIT, in `vendor/`
   ([license](vendor/THREE-LICENSE)). It includes the

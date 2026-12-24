@@ -86,11 +86,12 @@ precision highp float; precision highp sampler3D;
 #include <common>
 #include <bend_pars>
 #include <fog_pars_vertex>
-uniform float uClr; uniform float uTime, uTimeB, uViewH; uniform vec3 uPal[16]; uniform vec2 uWind; uniform vec3 uMoon, uMoonC, uAmb; uniform sampler3D uNoise;
+uniform float uClr, uGrav; uniform float uTime, uTimeB, uViewH; uniform vec3 uPal[16]; uniform vec2 uWind; uniform vec3 uMoon, uMoonC, uAmb; uniform sampler3D uNoise;
 #define DEAD { gl_Position = vec4(2.,2.,2.,1.); return; }
+#define CLR (uClr*(2.8-1.8*uGrav)) /* how far the view in front of the lens is kept clear: further where things hang about longer */
 float ageOf(float b){ return b < -.5 ? uTimeB + b + 1. : uTime - b; }
-// closed form: linear drag k towards a terminal velocity (wind, -fall)
-vec3 fly(vec3 o, vec3 v, float k, float fall, float t){ vec3 vt = vec3(uWind.x, -fall, uWind.y); return o + vt*t + (v - vt)*(1. - exp(-k*t))/k; }
+// closed form: linear drag k towards a terminal velocity (wind, -fall). uGrav: 1, less where things weigh less
+vec3 fly(vec3 o, vec3 v, float k, float fall, float t){ vec3 vt = vec3(uWind.x, -fall*uGrav, uWind.y); return o + vt*t + (v - vt)*(1. - exp(-k*t))/k; }
 mat3 rotAA(vec3 a, float g){ float c = cos(g), s = sin(g), o = 1. - c; return mat3(o*a.x*a.x+c, o*a.x*a.y+a.z*s, o*a.z*a.x-a.y*s, o*a.x*a.y-a.z*s, o*a.y*a.y+c, o*a.y*a.z+a.x*s, o*a.z*a.x+a.y*s, o*a.y*a.z-a.x*s, o*a.z*a.z+c); }
 float eout(float t, float k){ return 1. - exp(-k*max(t,0.)); }
 // the mushroom, shared by the body mesh and the sparkles that ride on it
@@ -108,7 +109,8 @@ precision highp float; precision highp sampler3D;
 #include <common>
 #include <fog_pars_fragment>
 ${WIN_GLSL}
-uniform float uClr; uniform float uTime; uniform vec3 uPal[16]; uniform vec3 uMoon, uMoonC, uAmb; uniform sampler3D uNoise;
+uniform float uClr, uGrav; uniform float uTime; uniform vec3 uPal[16]; uniform vec3 uMoon, uMoonC, uAmb; uniform sampler3D uNoise;
+#define CLR (uClr*(2.8-1.8*uGrav))
 float fogK(){
 #ifdef USE_FOG
   #ifdef FOG_EXP2

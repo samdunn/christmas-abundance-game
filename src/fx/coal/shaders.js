@@ -66,18 +66,18 @@ void main(){ vec4 o;
 
 // Dust skirt that races out over the snow: one ring mesh per slot, all in one draw
 export const ringVert = (S) => /* glsl */`
-attribute vec3 aR; uniform vec4 uA[${S}]; uniform vec4 uB[${S}]; uniform float uTime; uniform mediump sampler2D uCaul; varying vec2 vU; varying vec4 vK; varying vec3 vN; varying float vFd;
+attribute vec3 aR; uniform vec4 uA[${S}]; uniform vec4 uB[${S}]; uniform float uTime; uniform vec4 uDust; uniform mediump sampler2D uCaul; varying vec2 vU; varying vec4 vK; varying vec3 vN; varying float vFd;
 #include <common>
 #include <bend_pars>
-void main(){ int s = int(aR.x+.5); vec4 A = uA[s], B = uB[s]; float T = uTime-A.w-.05; gl_Position = vec4(2.,2.,2.,1.); if (B.w < .5 || B.w > 1.5 || T < 0. || T > 2.4) return;
-  float k = B.x, g = 1.-exp(-2.7*T), R = 2.+k*23.*g, w = 3.+7.5*g, v = aR.z, th = aR.y*6.28318; vec4 d = textureLod(uCaul, vec2(aR.y*3.+B.z, .37+B.z-T*.12), 0.); vec4 d2 = textureLod(uCaul, vec2(aR.y*9.+B.z, .7), 0.);
-  float h = k*(.7+1.5*sin(min(1.,T*1.6)*3.14159*.62))*(.15+.95*d.b+.55*d2.b)*exp(-T*.5); float pr = pow(max(0.,sin(pow(max(v,0.),2.2)*3.14159)),.8); float r = R+(v-.85)*w+(d.b-.5)*4.2*g+(d2.b-.5)*1.6*g; vec3 rad = vec3(sin(th),0.,cos(th)); vec3 c = vec3(A.x,B.y,A.z)+rad*r+vec3(0.,h*pr+.05,0.);
+void main(){ int s = int(aR.x+.5); vec4 A = uA[s], B = uB[s]; float T = (uTime-A.w-.05)/(1.+uDust.w*.9); gl_Position = vec4(2.,2.,2.,1.); if (B.w < .5 || B.w > 1.5 || T < 0. || T > 2.4) return; // light dust: slower, wider, higher
+  float k = B.x, g = 1.-exp(-2.7*T), R = 2.+k*23.*g*(1.+uDust.w*.2), w = 3.+(7.5-4.*uDust.w)*g, v = aR.z, th = aR.y*6.28318; vec4 d = textureLod(uCaul, vec2(aR.y*3.+B.z, .37+B.z-T*.12), 0.); vec4 d2 = textureLod(uCaul, vec2(aR.y*9.+B.z, .7), 0.);
+  float h = k*(.7+1.5*sin(min(1.,T*1.6)*3.14159*.62))*(.15+.95*d.b+.55*d2.b)*exp(-T*.5)*(1.+uDust.w*.7); float pr = pow(max(0.,sin(pow(max(v,0.),2.2)*3.14159)),.8); float r = R+(v-.85)*w+(d.b-.5)*4.2*g+(d2.b-.5)*1.6*g; vec3 rad = vec3(sin(th),0.,cos(th)); vec3 c = vec3(A.x,B.y,A.z)+rad*r+vec3(0.,h*pr+.05,0.);
   float sl = cos(pow(max(v,0.),2.2)*3.14159); vN = normalize(rad*(-sl)*1.1+vec3(0.,.55+.45*pr,0.)); vU = vec2(aR.y*7.+B.z, v*.5-T*.16); vK = vec4(v, T, exp(-T*4.2), 1.); vec4 mv = viewMatrix*vec4(bendWorld(c),1.); vFd = -mv.z; vK.w = smoothstep(5.,20.,vFd); gl_Position = projectionMatrix*mv; }
 `;
 export const ringFrag = /* glsl */`
-varying vec2 vU; varying vec4 vK; varying vec3 vN; uniform vec3 uMoonD; ${PUFF}${FOGPM}
+varying vec2 vU; varying vec4 vK; varying vec3 vN; uniform vec3 uMoonD; uniform vec4 uDust; ${PUFF}${FOGPM}
 void main(){ vec4 d = texture2D(uCaul, vU*vec2(1.,.8)); vec4 d2 = texture2D(uCaul, vU*vec2(2.,1.7)+.4); float v = vK.x, er = .30+.62*smoothstep(.25,2.1,vK.y); float e = pow(max(v,0.),.8)*smoothstep(1.,.86,v)*(.42+.8*d.b)+(d2.b-.5)*.45+(d.a-.5)*.35; float a = smoothstep(er, er+.34, e)*vK.w; if (a < .005) discard;
-  vec3 n = normalize(vN+vec3((d.rg-.5)*1.3,0.).xzy); float lam = dot(n,uMoonD)*.5+.5; vec3 c = mix(vec3(.004,.0035,.006), vec3(.017,.015,.024), smoothstep(.35,.6,lam)); c = mix(c, vec3(.05,.058,.11), smoothstep(.7,.95,lam)*d.b); c *= mix(.4,1.,d.b); c += ember(vK.z*(1.15-v)*(.5+.7*(1.-d.b))); gl_FragColor = fogPM(vec4(c*a, a)); }
+  vec3 n = normalize(vN+vec3((d.rg-.5)*1.3,0.).xzy); float lam = dot(n,uMoonD)*.5+.5; vec3 c = mix(vec3(.004,.0035,.006), vec3(.017,.015,.024), smoothstep(.35,.6,lam)); c = mix(c, vec3(.05,.058,.11), smoothstep(.7,.95,lam)*d.b); c *= mix(.4,1.,d.b); if (uDust.w > 0.) { c = uDust.rgb*mix(vec3(.16,.13,.34), vec3(.92,.88,.90), smoothstep(.32,.85,lam))*(.42+.62*d.b); a *= (.30+.75*d.b)*(1.-.45*smoothstep(.9,2.2,vK.y)); } c += ember(vK.z*(1.15-v)*(.5+.7*(1.-d.b))); gl_FragColor = fogPM(vec4(c*a, a)); }
 `;
 
 // Small stuff from a ring buffer: ember streaks (0), little soot balls (1), snow puffs (2)

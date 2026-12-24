@@ -681,6 +681,39 @@ const L = {
     ],
     mrs: ["Lovely work, dear. The next place has locked its windows.", "That's all of them, dear. Some of them twice."],
     elf: ["That's every house, sir! EVERY house!", "The next city knows we're coming, sir! They sound nervous!"] },
+  // two or three houses on one string, and what drives and flies through a run (game/extras.js)
+  chain: { f: 6, pri: 2, tone: 'deadpan', mix: [1, 0, 0],
+    santa: ["I only threw *one*.", "They share a *string*. Now they share *everything*.", "It's *contagious*.", "One delivery. *Family plan.*", "That's called *logistics*.", "Oh good. It *spreads*.", "The neighbors wanted *in*."] },
+  'mover:van': { f: 3, pri: 3, tone: 'urgent', mix: [0, .4, .6],
+    mrs: ["That van took everyone's *decorations*, dear. *Coal.*", "He stole the *reindeer*, dear. The *plastic* ones."],
+    elf: ["Minivan, *dead ahead*. That's the whole street's *decorations*!", "Getaway van! He's getting away *upward*!", "Suspect is *airborne*. Suspect has *our snowman*."] },
+  'mover:truck': { f: 3, pri: 3, tone: 'urgent', mix: [0, .5, .5],
+    mrs: ["The mailman never gets *any* mail, dear. *Fix that.*", "He's working *tonight*, dear. Be *generous*."],
+    elf: ["*Air mail*, coming at you! He's on the *nice* list!", "Oncoming mailman! He has *no idea*!"] },
+  'mover:drone': { f: 3, pri: 3, tone: 'urgent', mix: [0, .4, .6],
+    mrs: ["Somebody's present is *flying away*, dear.", "That is *not* its package, dear."],
+    elf: ["Drone! It's got one of *ours*!", "Unlicensed *delivery*! In *your* airspace!", "Drone with a *stolen present*. Bring *coal*."] },
+  'mover:icecream': { f: 2, pri: 3, tone: 'urgent', mix: [0, .4, .6],
+    mrs: ["An ice cream truck, dear. *Down there.*"],
+    elf: ["Ice cream truck. In *Hell*. He's an *optimist*!", "He has *one* flavor left. It's *soup*."] },
+  'mover:saucer': { f: 2, pri: 3, tone: 'urgent', mix: [0, .4, .6],
+    mrs: ["That saucer *beamed up* a present, dear."],
+    elf: ["Saucer! It's *abducting* a present!"] },
+  'mover:saucerGift': { f: 2, pri: 3, tone: 'urgent', mix: [0, .5, .5],
+    mrs: ["That one is just going to *work*, dear. *Gift.*"],
+    elf: ["Commuter at twelve o'clock! Has *never* had a present!"] },
+  'mover:pig': { f: 2, pri: 3, tone: 'urgent', mix: [0, .5, .5],
+    mrs: ["They said it would *never* happen, dear. *Gift.*"],
+    elf: ["Sir. That's a *pig*. It's *flying*.", "Pig, *twelve o'clock high*!"] },
+  'mover:train': { f: 2, pri: 3, tone: 'urgent', mix: [0, .4, .6],
+    mrs: ["Who wound up the *train*, dear?"],
+    elf: ["Runaway *toy train*! Nobody is *admitting* to it!"] },
+  'caught:coal': { f: 4, pri: 2, tone: 'deadpan', mix: [.8, .1, .1],
+    santa: ["Pull *over*.", "He wanted *everyone's* Christmas. He got *mine*.", "Recovered. *Mostly.*", "Your delivery has been *canceled*.", "I brake for *nobody*."],
+    mrs: ["He's *fine*, dear. The van is a *metaphor*."], elf: ["Decorations *recovered*! Over a *wide area*!"] },
+  'caught:gift': { f: 4, pri: 2, tone: 'deadpan', mix: [.8, .1, .1],
+    santa: ["*You've* got mail.", "Signature required. *Never mind.*", "Overtime. *Paid.*", "Did not *slow down*. Did not *need* to."],
+    mrs: ["Oh, he's *crying*, dear. The *good* kind."], elf: ["Direct *merry*! While *driving*!"] },
   firstCoal: { f: 1, pri: 3, tone: 'deadpan', mix: [1, 0, 0],
     santa: ["Some of them were *naughty*. I brought *coal*.", "Coal is also a *gift*. A *loud* one.", "New list. My *favorite* list."] },
 
@@ -964,6 +997,174 @@ const L = {
     mrs: ["That's a donut shop, dear. So is that one."],
     elf: ["Sir, I turned left and I'm where we STARTED!"] },
 
+  'place:moon': { f: 0.6, pri: 3, tone: 'deadpan', mix: [.82, .1, .08],
+    santa: [
+      "They've never heard of Christmas. *They will.*",
+      "One small step for man. *I brought a sleigh.*",
+      "No air. No snow. *No excuse.*",
+      "I come in peace. *Rather quickly.*",
+      "First contact. *Second contact is a stocking.*",
+      "No chimneys. *I brought some.*",
+    ],
+    mrs: ["They don't know who you are, dear. Introduce yourself. Slowly.", "Please don't try to explain the reindeer, dear."],
+    elf: ["Sir, I threw it and it's STILL GOING!"] },
+
+  'idle:moon': { f: 1.2, pri: 0, tone: 'deadpan', mix: [.82, .1, .08],
+    santa: [
+      "This is a stocking. You don't have feet. *We'll work on it.*",
+      "It's called joy. *Resistance is adorable.*",
+      "The tree goes *up*. Up. The other up.",
+      "Yes, every year. *No, you can't opt out.*",
+      "It's a sweater. *It itches on purpose.*",
+      "That's tinsel. *You can stop saluting it.*",
+      "You sing at the door. *Then you leave.* That's all of it.",
+      "They asked for my leader. *I'm married.*",
+      "Low gravity. *I've never felt lighter.*",
+      "Fruitcake. *Nobody understands it.* You are fitting in.",
+    ],
+    mrs: ["One of them asked what the coal is for, dear. I said feedback."],
+    elf: ["Sir, they are WORSHIPPING the stapler!"] },
+
+  'cheer:moon': { f: 1, pri: 1, tone: 'deadpan', mix: [1, 0, 0],
+    santa: [
+      "That's called a present. *You keep it.*",
+      "Don't eat it. *Fine. Eat it.*",
+      "Lesson one: *more*.",
+      "You say thank you. *Or beep. Beep's fine.*",
+      "It's not a weapon. *It's a sweater.*",
+    ] },
+
+  'wreck:moon': { f: 1, pri: 1, tone: 'deadpan', mix: [1, 0, 0],
+    santa: [
+      "That's coal. *It means we noticed.*",
+      "Lesson two: *consequences*.",
+      "New crater. *I'll sign it.*",
+    ] },
+
+  'place:hell': { f: 0.6, pri: 3, tone: 'deadpan', mix: [.82, .1, .08],
+    santa: [
+      "Finally. A neighborhood that *knows what it did*.",
+      "Hell froze over. *That was me.*",
+      "Everyone here is on the naughty list. *Efficient.*",
+      "They asked for coal. *By name.*",
+    ],
+    mrs: ["Wear the light coat, dear."],
+    elf: ["Sir, the thermometer just LEFT!"] },
+
+  'idle:hell': { f: 1.2, pri: 0, tone: 'deadpan', mix: [.82, .1, .08],
+    santa: [
+      "The road is paved with good intentions. *Smooth ride.*",
+      "It's a dry heat. *I checked.*",
+      "No chimney trouble here. *It's all chimney.*",
+      "You can complain. *The line is nine thousand years.*",
+      "The lava's decorative. *I've decided.*",
+      "Somebody's grilling. *Everybody's grilling.*",
+      "Down here I'm the *cold front*.",
+      "One star. *Too warm. Great coal.*",
+    ],
+    mrs: ["The snowman has asked to leave, dear."],
+    elf: ["Sir, the candy canes are SOUP!"] },
+
+  'wreck:hell': { f: 1, pri: 1, tone: 'deadpan', mix: [1, 0, 0],
+    santa: [
+      "Coal. *They're thrilled.*",
+      "You're welcome. *Burn responsibly.*",
+      "Best coal they have had *in an eternity*.",
+      "Naughty. *And delighted about it.*",
+      "That's not punishment. *That's heating.*",
+      "They waved. *With pitchforks.* It counts.",
+    ] },
+
+  // the one big house at the end of a stop
+  finale: { f: 1, pri: 3, tone: 'deadpan', mix: [.7, .15, .15],
+    santa: [
+      "One house. *Far too many chimneys.*",
+      "Nobody needs this many chimneys. *I do.*",
+      "They have a room just for *coats*. Had.",
+      "Ring the bell? *Which one?*",
+      "It has a guest house. *The guest house has a guest house.*",
+    ],
+    mrs: ["They have a room just for *wrapping paper*, dear."],
+    elf: ["Sir, that house has its own ZIP CODE!"] },
+  'finale:hell': { f: 1, pri: 3, tone: 'deadpan', mix: [1, 0, 0], santa: ["*His* place. One lump? *One ton.*", "He knows if you've been bad. *We compared notes.*"] },
+  'finale:heaven': { f: 1, pri: 3, tone: 'deadpan', mix: [1, 0, 0], santa: ["The gates. *They won't close after this.*", "I'm on the list. *I wrote the list.*"] },
+  'finale:northpole': { f: 1, pri: 3, tone: 'deadpan', mix: [1, 0, 0], santa: ["*My* house. He's been very good. *I checked.*", "Nobody ever does *this* house. *Tonight they do.*"] },
+
+  'place:heaven': { f: 0.6, pri: 3, tone: 'deadpan', mix: [.82, .1, .08],
+    santa: [
+      "They already have *everything*. I took that *personally*.",
+      "Everybody here is on the nice list. *Show-offs.*",
+      "Paradise. *Needs more.*",
+      "Eternal peace. *Not tonight.*",
+    ],
+    mrs: ["Wipe your boots, dear. It's all *white*."],
+    elf: ["Sir, the unicorns are STARING!"] },
+
+  'idle:heaven': { f: 1.2, pri: 0, tone: 'deadpan', mix: [.82, .1, .08],
+    santa: [
+      "They wanted for *nothing*. I brought *nine thousand* of it.",
+      "Harps. I replaced them with *bells*.",
+      "The rainbow is structural. *I checked by hitting it.*",
+      "Clouds hold a surprising amount of *merchandise*.",
+      "Perfect weather. *I'll fix it.*",
+      "No complaints up here. *Yet.*",
+      "I know a guy *at the gate*.",
+      "They said I'd be here eventually. *I said tonight.*",
+    ],
+    mrs: ["That unicorn is not a reindeer, dear."],
+    elf: ["Sir, my wings came in! They're RENTALS!"] },
+
+  'cheer:heaven': { f: 1, pri: 1, tone: 'deadpan', mix: [1, 0, 0],
+    santa: [
+      "They had everything. *Now they have two.*",
+      "Bless *this* mess.",
+      "Unwrap it. *You have eternity.*",
+      "Good people. *Terrible storage.*",
+      "That halo's *gift-wrapped* now.",
+      "Paradise. *With tissue paper.*",
+    ] },
+
+  'place:elfvillage': { f: 0.6, pri: 3, tone: 'deadpan', mix: [.7, .1, .2],
+    santa: [
+      "They made *every* present. They got *none*. Not on my watch.",
+      "Small homes. *I did not adjust.*",
+      "My own employees. *This is the bonus.*",
+      "They're on strike. *I'm on delivery.*",
+    ],
+    mrs: ["They live *here*, dear? Behind the *shed*?"],
+    elf: ["Sir, that's MY house! That's MY HOUSE!"] },
+
+  'idle:elfvillage': { f: 1.2, pri: 0, tone: 'deadpan', mix: [.76, .1, .14],
+    santa: [
+      "Everything here is *knee-high*. Including the *resistance*.",
+      "The picket signs are very *well made*.",
+      "They asked for *weekends*. I got them *drums*.",
+      "I recognize that wrapping. *They do nice work.*",
+      "Union rules say *one* present. I say *forty*.",
+      "The present is bigger than the house. *You're welcome.*",
+      "Nobody's ever delivered here. *I asked. Embarrassing.*",
+    ],
+    mrs: ["They made that one this *morning*, dear."],
+    elf: ["We know what's IN it! We're still EXCITED!", "Sir, Local 25 would like a WORD!"] },
+
+  'cheer:elfvillage': { f: 1, pri: 1, tone: 'deadpan', mix: [.85, 0, .15],
+    santa: [
+      "That's a *holiday bonus*.",
+      "Made by elves. *Delivered to elves.*",
+      "It fits. *Around the house.*",
+      "Employee of the *everything*.",
+      "Quality-tested. *By you.*",
+    ],
+    elf: ["I wrapped that one! It's STILL a surprise!"] },
+
+  'wreck:elfvillage': { f: 1, pri: 1, tone: 'deadpan', mix: [1, 0, 0],
+    santa: [
+      "Your *grievance* has been received.",
+      "That's my *counteroffer*.",
+      "Negotiations: *warm*.",
+      "Break's *over*.",
+    ] },
+
   'place:newyork': { f: 0.6, pri: 3, tone: 'deadpan', mix: [.82, .1, .08],
     santa: [
       "Hey! I'm *sleighin'* here!",
@@ -1107,7 +1308,7 @@ export function resetBags() { bags.clear(); }
 
 // "Yuki, 29" -> "Yuki", "Kevin (the other one)" -> "Kevin", "The Hendersons" -> "Hendersons"
 export const address = (name) => String(name).replace(/ \(.*\)$|, .*$| with an? .$/, '').replace(/^The /, '');
-const ABROAD = /^place:(paris|tokyo|santorini|australia|boston|newyork)$/;
+const ABROAD = /^place:(paris|tokyo|santorini|australia|boston|newyork|moon|hell|heaven|elfvillage)$/;
 const asRng = (r) => (typeof r === 'function' ? r : Math.random);
 function eventKey(event, data) {
   if (L[event]) return event; const s = String(event);

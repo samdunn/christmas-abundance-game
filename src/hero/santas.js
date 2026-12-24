@@ -9,6 +9,10 @@ export const SANTAS = [
   { id: 'santorini', name: 'Captain Claus', file: 'santas/santorini' },
   { id: 'australia', name: 'Jacked Frost', file: 'santas/buff' },
   { id: 'newyork', name: 'Dept. of Cheer', file: 'santas/newyork' },
+  { id: 'hell', name: 'Saint Cinder', file: 'santas/hell' },
+  { id: 'heaven', name: 'The Nice List', file: 'santas/heaven' },
+  { id: 'moon', name: 'First Contact', file: 'santas/moon' },
+  { id: 'elfvillage', name: 'Relief Shift', file: 'santas/elfvillage' },
   { id: 'northpole', name: 'The Toymaker', file: 'santas/northpole' },
 ];
 export const santaOf = (id) => SANTAS.find((s) => s.id === id) || SANTAS[0];

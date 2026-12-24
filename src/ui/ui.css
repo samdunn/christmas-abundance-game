@@ -304,6 +304,10 @@
 .h-mark.now .rg { opacity: 1; }
 .h-mark .cap { position: absolute; left: 50%; top: 88%; transform: translateX(-50%); padding: calc(5px * var(--u)) calc(10px * var(--u)) calc(3px * var(--u)); border-radius: calc(5px * var(--u)); background: #2b130c; color: #fff3dc; font: 400 calc(19px * var(--u))/1 var(--disp); letter-spacing: .03em; white-space: nowrap; opacity: 0; transition: opacity .12s; }
 .h-mark.now .cap { opacity: 1; }
+/* two or three on the same string, or something that drives */
+.h-mark::after { content: attr(data-l); position: absolute; left: calc(20px * var(--u)); top: calc(-50px * var(--u)); padding: calc(6px * var(--u)) calc(9px * var(--u)) calc(3px * var(--u)); border-radius: calc(7px * var(--u)); background: #ffc64a; color: #2b130c; font: 400 calc(30px * var(--u))/1 var(--disp); white-space: nowrap; transform: rotate(-5deg); }
+.h-mark[data-l='']::after, .h-mark:not([data-l])::after { display: none; }
+.hud.dt .h-mark::after { left: calc(28px * var(--u)); top: calc(-62px * var(--u)); font-size: calc(36px * var(--u)); }
 .h-mark.turn .in { animation: h-turn .42s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes h-turn { 0% { transform: scaleX(-1) scale(1.5); } 100% { transform: none; } }
 .hud.dt .h-mark .in { left: calc(-59px * var(--u)); top: calc(-59px * var(--u)); width: calc(118px * var(--u)); height: calc(118px * var(--u)); }
@@ -440,6 +444,7 @@
    Nothing that comes and goes may lie on what is needed all the time: the count, the ring, the signs over the next houses, both buttons.
    The count hangs under the list in one line. Short titles stand in the corner beside the list. The street signs hang left and right, out of the ring's way. */
 .hud.pt, .hud.ls { --soft: 0 1px 2px rgba(8, 12, 40, .7), 0 0 calc(7px * var(--u)) rgba(8, 12, 40, .5), 0 calc(2px * var(--u)) calc(16px * var(--u)) rgba(8, 12, 40, .6); } /* white has to be read in front of a golden flood too */
+.hud.pale { --soft: 0 1px 2px rgba(34, 16, 78, .85), 0 0 calc(6px * var(--u)) rgba(34, 16, 78, .7), 0 calc(2px * var(--u)) calc(15px * var(--u)) rgba(34, 16, 78, .65); }
 .hud:not(.dt) .h-score::before, .hud:not(.dt) .h-clock::before, .hud:not(.dt) .h-blk::before { content: ''; position: absolute; z-index: -1; inset: calc(-14px * var(--u)) calc(-24px * var(--u)); background: radial-gradient(closest-side, rgba(9, 12, 38, .5) 20%, rgba(9, 12, 38, .3) 60%, rgba(9, 12, 38, 0)); } /* the same night shadow the combo hangs in; nobody sees it against the sky */
 .hud:not(.dt) .h-blk { z-index: 310; left: calc(14px * var(--u) + var(--sl)); right: auto; top: calc(170px * var(--u) + var(--st)); display: flex; align-items: center; gap: calc(7px * var(--u)); font-size: max(11px, 13px * var(--u)); white-space: nowrap; }
 .hud.ls .h-blk { top: calc(164px * var(--u) + var(--st)); }
