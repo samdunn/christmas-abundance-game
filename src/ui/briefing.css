@@ -1,0 +1,130 @@
+/* Mission briefing. The globe is drawn by three.js; this is the paper, the radio and the one huge button. Phone in one hand first. Prefix br- */
+.br{position:absolute;inset:0;display:none;pointer-events:auto;touch-action:none;overflow:hidden;outline:0;color:#fff3d2;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--f:Impact,Haettenschweiler,"Franklin Gothic Bold","Arial Narrow Bold","Roboto Condensed",sans-serif-condensed,sans-serif;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);font-family:var(--f)}
+.br.on{display:block}.br.grab{cursor:grabbing}
+.br button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.br button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+
+/* radio: Mrs. Claus, calm */
+.br-radio{position:absolute;left:62px;right:10px;top:calc(8px + var(--st));height:58px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.br-radio img{width:58px;height:58px;flex:none;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #e2ad4e,0 0 0 5px #4a2410,0 5px 10px rgba(0,0,0,.55);background:#22336b}
+.br-radio.noart img{display:none}
+.br-radio p{margin:0;position:relative;font:700 15.5px/1.2 Georgia,"Times New Roman",serif;color:#2b1a12;background:#fbeccb;padding:8px 13px 9px;border-radius:14px 15px 13px 16px;box-shadow:0 5px 12px rgba(0,0,0,.5),inset 0 -7px 12px rgba(176,120,50,.25)}
+.br-radio p:before{content:"";position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:#f6e2b8;border-left:0}
+.br-radio.pop p{animation:br-pop .34s .16s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes br-pop{0%{opacity:0;transform:translateX(-12px) scale(.86) rotate(-2deg)}100%{opacity:1;transform:none}}
+.br .br-back{position:absolute;left:8px;top:calc(12px + var(--st));width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#7c4a2c,#4a2614 60%,#2c140a);box-shadow:0 0 0 2px #e2ad4e,0 5px 10px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
+.br svg{width:58%;height:58%;fill:none;stroke:#fff0c4;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 0 rgba(50,10,0,.6));pointer-events:none}
+
+/* the paper */
+.br-doc{position:absolute;left:14px;right:14px;bottom:calc(122px + var(--sb));height:214px;pointer-events:none;perspective:900px}
+.br-sheet{position:absolute;inset:0}
+.br-paper{position:absolute;inset:0;box-sizing:border-box;padding:14px 18px 12px 20px;color:#33201a;background:var(--sheet,linear-gradient(#f7e6bd,#e6cb95)) center/100% 100% no-repeat;filter:drop-shadow(0 3px 2px rgba(20,6,0,.5)) drop-shadow(0 14px 12px rgba(10,2,0,.55));transform:rotate(-1.1deg);transform-origin:50% 120%;overflow:visible}
+.br-clip{position:absolute;left:50%;top:-13px;width:74px;height:22px;margin-left:-37px;border-radius:5px 5px 3px 3px;background:linear-gradient(#ffe09a,#c88f3c 45%,#7a4c16);box-shadow:0 3px 4px rgba(30,10,0,.55)}
+.br-clip:before{content:"";position:absolute;left:24px;top:-8px;width:26px;height:14px;border-radius:13px 13px 0 0;box-sizing:border-box;border:4px solid #c08a3a;border-bottom:0}
+.br-kick{font:700 11.5px/1 "Courier New",Courier,monospace;letter-spacing:.09em;text-transform:uppercase;color:#7b4c34}
+.br-paper h2{margin:3px 0 1px;font:400 46px/.98 var(--f);letter-spacing:.015em;text-transform:uppercase;color:#a5121b;white-space:nowrap}
+.br-paper h2.long{font-size:41px}
+.br-line{margin:0;font:italic 700 16.5px/1.18 Georgia,"Times New Roman",serif;color:#2c1a14;max-width:96%}
+.br-paper dl{margin:9px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px;border-top:2px solid rgba(110,50,24,.45);padding-top:6px}
+.br-paper dt{font:700 10.5px/1.1 "Courier New",Courier,monospace;letter-spacing:.05em;text-transform:uppercase;color:#7b4c34}
+.br-paper dd{margin:2px 0 0;font:700 13.5px/1.12 "Courier New",Courier,monospace;letter-spacing:-.03em;color:#271711}
+.br-ink{position:absolute;right:16px;top:15px;margin:0;max-width:44%;text-align:right;font:700 16px/1.05 "Segoe Print","Bradley Hand","Noteworthy","Marker Felt","Comic Sans MS",cursive;color:#c4161f;transform:rotate(3deg);transform-origin:100% 0}
+.br-rec{position:absolute;left:20px;right:16px;bottom:10px;display:flex;flex-wrap:nowrap;gap:0 12px;align-items:baseline;white-space:nowrap;font:700 12px/1.1 "Courier New",Courier,monospace;letter-spacing:-.02em;color:#5a3626;overflow:hidden}
+.br-rec b{font:400 16px/1 var(--f);letter-spacing:.03em;color:#1f5a3f;text-transform:uppercase}
+.br-paper.in{animation:br-slap .36s .1s cubic-bezier(.25,.9,.3,1) both}
+@keyframes br-slap{0%{opacity:0;transform:translate(calc(var(--d)*70%),-46px) rotate(calc(var(--d)*13deg)) scale(1.12)}30%{opacity:1}72%{transform:translate(0,2px) rotate(-2.2deg) scale(.985)}100%{opacity:1;transform:rotate(-1.1deg)}}
+.br-paper.out{animation:br-off .24s ease-in both}
+@keyframes br-off{to{opacity:0;transform:translate(calc(var(--d)*-80%),30px) rotate(calc(var(--d)*-10deg))}}
+.br.play .br-paper.rest{animation:br-drop .34s .34s cubic-bezier(.3,.1,.4,1) both}
+@keyframes br-drop{0%{opacity:0;transform:translateY(-60px) rotate(7deg) scale(1.34)}25%{opacity:1}68%{transform:translateY(3px) rotate(-2.4deg) scale(.98)}100%{opacity:1;transform:rotate(-1.1deg)}}
+.br-stamp{position:absolute;left:50%;top:50%;width:300px;height:141px;margin:-74px 0 0 -150px;transform:rotate(-9deg);animation:br-stamp .13s cubic-bezier(.5,0,1,.6) both;mix-blend-mode:multiply}
+@keyframes br-stamp{0%{opacity:0;transform:rotate(3deg) scale(2.7)}40%{opacity:1}100%{opacity:1;transform:rotate(-9deg) scale(1)}}
+.br.press .br-paper{animation:br-hit .2s .12s linear both}
+@keyframes br-hit{0%,100%{transform:rotate(-1.1deg)}30%{transform:translate(-5px,8px) rotate(-.2deg) scale(.985)}65%{transform:translate(4px,-3px) rotate(-1.8deg)}}
+
+/* DELIVER */
+.br-bar{position:absolute;left:12px;right:12px;bottom:calc(16px + var(--sb));height:90px;display:flex;gap:11px;align-items:center}
+.br .br-go{flex:1;height:90px;border-radius:16px;display:flex;align-items:center;justify-content:center;font:400 46px/1 var(--f);letter-spacing:.05em;color:#fff6dc;text-shadow:0 3px 0 rgba(70,4,6,.75);background:radial-gradient(120% 90% at 50% 0,#ff7a55 0,#e52a2c 46%,#96101a 100%);box-shadow:inset 0 0 0 4px #ffd977,inset 0 0 0 7px rgba(96,18,8,.7),inset 0 16px 0 -5px rgba(255,255,255,.25),0 8px 0 #4e070d,0 17px 24px rgba(0,0,0,.6);transition:transform .07s,box-shadow .07s,filter .2s;animation:br-beat 1.9s ease-in-out infinite}
+.br .br-go:active,.br.press .br-go{transform:translateY(7px);animation:none;box-shadow:inset 0 0 0 4px #ffd977,inset 0 0 0 7px rgba(96,18,8,.7),0 1px 0 #4e070d,0 5px 10px rgba(0,0,0,.6)}
+@keyframes br-beat{0%,60%,100%{filter:none}72%{filter:brightness(1.16) saturate(1.05)}}
+.br .br-go.off{animation:none;font-size:27px;color:#e6dcc6;background:radial-gradient(120% 90% at 50% 0,#8b8478,#5e564f 50%,#3c3531);box-shadow:inset 0 0 0 4px #b39f77,inset 0 0 0 7px rgba(40,26,18,.7),0 8px 0 #241c19,0 17px 24px rgba(0,0,0,.6)}
+.br .br-go.no{animation:br-no .3s linear}
+@keyframes br-no{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.br .br-arrow{flex:none;width:66px;height:76px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 40% 18%,#c98d3e,#8b5420 55%,#54300f);box-shadow:inset 0 0 0 3px #ffe09a,inset 0 9px 0 -4px rgba(255,255,255,.26),0 6px 0 #311a08,0 12px 16px rgba(0,0,0,.5);transition:transform .07s}
+.br .br-arrow:active{transform:translateY(5px)}
+.br-dots{display:none}
+.br-radio,.br-back,.br-bar,.br-doc{transition:opacity .2s,transform .3s}
+.br.play .br-radio,.br.play .br-back{animation:br-in .3s .3s both}.br.play .br-bar{animation:br-rise .3s .04s both}
+@keyframes br-in{0%{opacity:0;transform:translateY(-20px)}}@keyframes br-rise{0%{opacity:0;transform:translateY(50px)}}
+.br.gone .br-radio,.br.gone .br-back{opacity:0;transform:translateY(-30px)}.br.gone .br-doc{opacity:0;transform:translateY(60px) scale(1.06)}.br.gone .br-bar{opacity:0;transform:translateY(80px)}
+
+/* short phones */
+@media (max-height:720px) and (orientation:portrait){.br-doc{height:192px;bottom:calc(104px + var(--sb))}.br-paper{padding-top:11px}.br-paper h2{font-size:38px}.br-paper h2.long{font-size:34px}.br-line{font-size:15px}.br-bar{height:76px;bottom:calc(12px + var(--sb))}.br .br-go{height:76px;font-size:39px}.br .br-arrow{height:66px;width:58px}}
+@media (max-width:359px){.br-paper h2{font-size:34px}.br-paper h2.long{font-size:30px}.br-line{font-size:14px}.br-paper dd{font-size:12px}.br .br-go{font-size:36px}}
+/* lying down and desktop: paper on the right, globe on the left */
+.br.wide .br-doc{left:auto;right:4.2vw;bottom:auto;top:18vh;width:min(38vw,600px);height:min(50vh,430px)}
+.br.wide .br-radio{left:auto;right:4.2vw;top:4.4vh;width:min(38vw,600px);height:86px;gap:16px}
+.br.wide .br-radio img{width:86px;height:86px}.br.wide .br-radio p{font-size:21px;padding:13px 20px 14px}
+.br.wide .br-back{left:22px;top:22px;width:58px;height:58px}
+.br.wide .br-paper{padding:28px 34px 22px 36px}.br.wide .br-kick{font-size:16px}
+.br.wide .br-paper h2{font-size:min(86px,5.6vw);margin:6px 0 4px}.br.wide .br-paper h2.long{font-size:min(78px,5vw)}
+.br.wide .br-line{font-size:min(26px,1.7vw)}.br.wide .br-paper dl{margin-top:18px;padding-top:12px;gap:0 18px}.br.wide .br-paper dt{font-size:14px}.br.wide .br-paper dd{font-size:19px;margin-top:4px}
+.br.wide .br-ink{font-size:25px;top:30px;right:30px;max-width:42%}.br.wide .br-rec{left:36px;right:28px;bottom:22px;font-size:16px;gap:0 20px}.br.wide .br-rec b{font-size:23px}
+.br.wide .br-clip{transform:scale(1.4)}.br.wide .br-stamp{width:460px;height:216px;margin:-108px 0 0 -230px}
+.br.wide .br-bar{left:auto;right:4.2vw;width:min(38vw,600px);bottom:7vh;height:112px;gap:16px}.br.wide .br-go{height:112px;font-size:62px}.br.wide .br-go.off{font-size:38px}.br.wide .br-arrow{width:82px;height:94px}
+.br button:hover{filter:brightness(1.08)}
+/* phone on its side */
+.br.low .br-doc{top:62px;height:auto;bottom:92px;width:46vw;right:12px}.br.low .br-radio{top:6px;height:48px;width:46vw;right:12px;gap:8px}.br.low .br-radio img{width:48px;height:48px}.br.low .br-radio p{font-size:14px;padding:6px 11px 7px}
+.br.low .br-back{left:10px;top:8px;width:44px;height:44px}.br.low .br-bar{width:46vw;right:12px;bottom:10px;height:70px;gap:10px}.br.low .br-go{height:70px;font-size:38px}.br.low .br-go.off{font-size:25px}.br.low .br-arrow{width:58px;height:62px}
+.br.low .br-paper{padding:11px 16px 8px 18px}.br.low .br-paper h2{font-size:34px;margin:2px 0 0}.br.low .br-line{font-size:14.5px}.br.low .br-kick{font-size:10.5px}.br.low .br-paper dl{margin-top:6px;padding-top:5px}.br.low .br-paper dt{font-size:9.5px}.br.low .br-paper dd{font-size:12px;margin-top:1px}.br.low .br-ink{font-size:14.5px;top:12px;right:14px}.br.low .br-rec{left:18px;bottom:7px;font-size:11px}.br.low .br-rec b{font-size:14px}.br.low .br-clip{transform:scale(.9)}.br.low .br-stamp{width:240px;height:113px;margin:-58px 0 0 -120px}
+@media (prefers-reduced-motion:reduce){.br-paper.in,.br-paper.out,.br.play .br-paper.rest{animation-duration:.01s;animation-delay:0s}.br .br-go{animation:none}}
+
+/* paint and cut paper, not metal: the same hand as the title, the list and the end card. No gold rims, no gloss, no bevels (STYLE.md) */
+.br{--f:Abundance,Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif-condensed,sans-serif;--brush:AbundanceBrush,Abundance,Impact,sans-serif}
+.br svg{filter:none;stroke-width:3.4}
+.br .br-go,.br .br-go.off,.br .br-arrow{position:relative;isolation:isolate;background:none;box-shadow:none;text-shadow:none;border-radius:0}
+.br .br-go{font:400 54px/1 var(--brush);letter-spacing:0;color:#fff3dc;animation:br-beat 2.1s ease-in-out infinite;transition:transform .08s}
+.br .br-go::before,.br .br-arrow::before{content:"";position:absolute;inset:0;z-index:-1;background:#e3202b;clip-path:polygon(.6% 9%,19% 3%,47% 6%,73% 0,99.2% 5%,100% 46%,99% 95%,75% 98%,49% 95%,21% 100%,.9% 94%,0 51%)}
+.br .br-go:active,.br.press .br-go{transform:scale(.97);box-shadow:none}
+.br .br-go.off{font-size:30px;color:#fff3dc}.br .br-go.off::before{background:#4c4a5c}
+@keyframes br-beat{0%,62%,100%{transform:none}74%{transform:scale(1.025) rotate(-.4deg)}}
+.br .br-arrow::before{background:#fff3dc;clip-path:polygon(3% 5%,46% 0,97% 6%,100% 49%,96% 97%,51% 94%,4% 100%,0 52%)}
+.br .br-arrow svg{stroke:#10142b}.br .br-arrow:active{transform:scale(.93)}
+.br .br-back{background:rgba(9,12,38,.55);box-shadow:none}.br .br-back svg{stroke:#fff3dc}
+.br-radio{gap:0}.br-radio img{position:relative;z-index:1;border-radius:4px;box-shadow:0 3px 12px rgba(8,12,40,.5)}
+.br-radio p{margin-left:-4px;padding:8px 20px 9px 15px;border-radius:0;background:#f3e2b8;box-shadow:none;clip-path:polygon(0 2%,30% 0,71% 2.5%,98% .6%,96.6% 14%,99.4% 27%,97% 41%,100% 55%,97.4% 70%,99.2% 84%,97% 98%,64% 100%,29% 98%,0 99.5%)}.br-radio p:before{display:none}
+.br-paper h2{color:#c4161f}
+.br-clip{width:86px;height:21px;margin-left:-43px;top:-10px;border-radius:0;transform:rotate(-3deg);background:repeating-linear-gradient(115deg,#d8232c 0 9px,#f6ead0 9px 18px);box-shadow:0 2px 5px rgba(20,6,0,.35);clip-path:polygon(0 0,3% 25%,0 50%,3% 75%,0 100%,100% 100%,97% 75%,100% 50%,97% 25%,100% 0)}.br-clip:before{display:none}
+.br.wide .br-clip{transform:rotate(-3deg) scale(1.4)}.br.low .br-clip{transform:rotate(-3deg) scale(.9)}
+.br.wide .br-go{font-size:76px}.br.wide .br-go.off{font-size:42px}.br.wide .br-radio p{padding:13px 30px 14px 20px}.br.low .br-go{font-size:44px}.br.low .br-go.off{font-size:26px}
+@media (max-height:720px) and (orientation:portrait){.br:not(.low):not(.wide) .br-go{font-size:46px}.br:not(.low):not(.wide) .br-go.off{font-size:27px}}
+@media (prefers-reduced-motion:reduce){.br .br-go{animation:none}}
+
+/* Santa's note stands beside the name and never on it: the two share a row, the note wraps in whatever the name leaves */
+.br-top{display:flex;align-items:flex-start;gap:10px}.br-top>div{flex:none}.br-top .br-ink{position:static;flex:1;min-width:0;max-width:none;margin:1px -4px 0 0;font-size:15.5px;line-height:1.04;text-wrap:balance}
+.br.wide:not(.low) .br-top .br-ink{margin:2px -10px 0 0;font-size:min(27px,1.5vw);line-height:1.02}
+/* the notch, also when the phone lies on its side */
+.br{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+.br.low .br-back{left:calc(10px + var(--sl))}.br.low .br-doc,.br.low .br-radio,.br.low .br-bar{right:calc(12px + var(--sr))}
+/* a tall phone has room below: bigger paper, bigger small print */
+.br-paper dt{font-size:11px}
+@media (max-width:374px){.br:not(.wide) .br-top .br-ink{font-size:13.5px}.br-paper dl{gap:0 7px}.br-paper dd{font-size:12px}}
+@media (min-height:800px) and (orientation:portrait){.br:not(.wide) .br-doc{height:226px;bottom:calc(118px + var(--sb))}.br:not(.wide) .br-bar{bottom:calc(10px + var(--sb))}.br:not(.wide) .br-line{font-size:17.5px}.br:not(.wide) .br-paper dt{font-size:11.5px}.br:not(.wide) .br-paper dd{font-size:14.5px}.br:not(.wide) .br-rec{font-size:13px}}
+/* on its side the paper was half empty and its print tiny: the print grows with it */
+.br.low .br-doc{top:calc(63px + var(--st));bottom:calc(86px + var(--sb)*.6)}.br.low .br-bar{bottom:calc(8px + var(--sb)*.6)}
+.br.low .br-paper{padding:12px 18px 8px 20px}.br.low .br-kick{font-size:11.5px}.br.low .br-paper h2{font-size:clamp(34px,5vw,46px)}.br.low .br-paper h2.long{font-size:clamp(30px,4.5vw,41px)}
+.br.low .br-line{font-size:clamp(15px,2.05vw,18px)}.br.low .br-paper dl{margin-top:8px;padding-top:7px}.br.low .br-paper dt{font-size:11px}.br.low .br-paper dd{font-size:clamp(12.5px,1.72vw,15px);margin-top:3px}
+.br.low .br-top .br-ink{font-size:clamp(14px,1.95vw,17px);margin-top:3px}.br.low .br-rec{left:20px;font-size:12px}
+@media (max-width:359px) and (orientation:portrait){.br:not(.wide) .br-doc{height:200px;bottom:calc(98px + var(--sb))}.br:not(.wide) .br-bar{bottom:calc(8px + var(--sb))}}
+@media (max-width:700px) and (orientation:landscape){.br.low .br-top .br-ink{font-size:13.5px;line-height:1}}
+
+/* what the stop gives away, on a scrap of paper above the report */
+.br .br-prize{position:absolute;right:12px;bottom:calc(350px + var(--sb));width:112px;padding:7px 9px 8px;color:#2b130c;text-align:center;font:400 15px/1 var(--f);text-transform:uppercase;letter-spacing:.005em;transform:rotate(2.2deg);isolation:isolate}
+.br .br-prize[hidden]{display:none}.br-prize::before{content:"";position:absolute;inset:0;z-index:-1;background:#f3e2b8;clip-path:polygon(1% 4%,33% 0,68% 3%,99% 1%,97.5% 32%,100% 61%,98% 98%,60% 96%,28% 100%,0 97%,2.5% 60%,0 30%)}
+.br-prize img{display:block;width:88px;height:55px;margin:0 auto 3px;object-fit:contain;filter:brightness(0) opacity(.62)}.br-prize.won img{filter:none}
+.br .br-prize.santa{right:auto;left:12px;transform:rotate(-2.6deg)}
+.br.play .br-prize{animation:br-in .3s .5s both}.br.gone .br-prize{opacity:0}
+@media (max-height:720px) and (orientation:portrait){.br .br-prize{bottom:calc(304px + var(--sb));width:98px;font-size:13px}.br-prize img{width:74px;height:46px}}
+.br.wide .br-prize{right:auto;left:34vw;bottom:5vh;width:min(178px,13vw);font-size:min(23px,1.6vw);padding:12px 14px 13px}.br.wide .br-prize img{width:100%;height:auto;aspect-ratio:1.6}
+.br.low .br-prize{left:auto;right:calc(18px + var(--sr) + 46vw);bottom:34vh;width:min(94px,11.4vw);font-size:12.5px;padding:6px 7px 7px}
+.br.wide .br-prize.santa{left:34vw;bottom:calc(5vh + min(178px,13vw)*.98)}.br.low .br-prize.santa{left:auto;bottom:calc(34vh + min(94px,11.4vw)*.98)}

@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>reindeer</title><script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// ?view=game|front|side|top|close|orbit  &steer=0|s|hard|step  &speed=26  &only=8 (one animal, posed at the origin)  &cx=&cy=&cz= / &tx=&ty=&tz= camera and target relative to the sleigh  &post=0
+import { stage } from './harness.js'; const q = new URLSearchParams(location.search); const view = q.get('view') || 'game';
+const S = await stage({ cam: [0, 21, 13], look: [0, 12, -20], fov: +(q.get('fov') || 58), post: q.get('post') !== '0', sky: q.get('sky') === '1', lights: q.get('sky') !== '1' }); const { THREE, ctx } = S; S.noOrbit = true;
+const { createTeam } = await import('../src/hero/reindeer.js?' + Date.now()); const team = await createTeam(ctx); S.scene.add(team.group); window.team = team;
+const sl = ctx.run.sleigh; sl.pos.set(0, 15, 0); sl.vel.set(0, 0, -(+(q.get('speed') || 26))); sl.acc = new THREE.Vector3(); sl.yaw = 0; sl.boost = +(q.get('boost') || 0);
+const box = new THREE.Mesh(new THREE.BoxGeometry(1.7, .9, 3.2), new THREE.MeshStandardMaterial({ color: 0x8e1016, roughness: .4 })); box.castShadow = true; S.scene.add(box);
+const houses = []; for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(9, 6, 8), new THREE.MeshStandardMaterial({ color: 0x5b4438 })); const r = new THREE.Mesh(new THREE.ConeGeometry(7.6, 3, 4), new THREE.MeshStandardMaterial({ color: 0xc4d6ff })); r.rotation.y = Math.PI / 4; r.position.y = 4.5; m.add(r); m.position.set(i % 2 ? 15 : -15, 3, -(i >> 1) * 14); m.castShadow = m.receiveShadow = true; houses.push(m); S.scene.add(m); }
+const mode = q.get('steer') || 'mouse'; let t = 0; const { createFlight } = await import('../src/game/sleigh.js'); const flight = createFlight(ctx); flight.reset(); ctx.run.speed = +(q.get('speed') || 26); const pilot = { mode: 'mouse', nx: 0, key: 0 };
+// a nervous player: flicks, holds, sweeps
+const script = (t) => { const k = [0, .55, .55, -.5, -.6, .1, .1, .75, -.75, -.2, .4, 0, 0]; const i = Math.floor(t / .9) % k.length; return k[i]; }; const cam = S.camera, tgt = new THREE.Vector3(), v = new THREE.Vector3();
+const V = { game: [[0, 5.9, 12.6], [0, -9.8, -31]], front: [[2.6, .9, -25], [0, -.8, -12]], hero: [[1.7, -.4, -21.5], [-.1, -1.0, -16.5]], side: [[13, .5, -11], [0, -1.2, -11]], top: [[0, 24, -10], [0, 0, -11]], close: [[3.4, .6, -1.2], [0, -1.0, -6.5]], rear: [[.2, 2.6, 2.2], [0, -1.1, -7]], nose: [[1.35, -.35, -20.2], [0, -.75, -18.3]] }[view] || [[0, 6, 13], [0, -1.2, -16]];
+const n = (k, d) => q.has(k) ? +q.get(k) : d; const C = [n('cx', V[0][0]), n('cy', V[0][1]), n('cz', V[0][2])], L = [n('tx', V[1][0]), n('ty', V[1][1]), n('tz', V[1][2])];
+const hold = q.has('hold'), ff = +(q.get('ff') || 0); let done = false; const fns = []; const tick = (dt) => { for (const f of fns) f(dt); };
+S.onUpdate((dt) => { if (!done) { done = true; const k = Math.max(1, Math.round(ff * 60)); for (let i = 0; i < k; i++) tick(1 / 60); window.__posed = true; return; } if (!hold) tick(dt); });
+fns.push((dt) => { t += dt; let want = 0; if (mode === 'mouse') { ctx.time = t; pilot.nx += (script(t) - pilot.nx) * Math.min(1, dt * 14); flight.update(dt, pilot); } if (mode === 's') want = 15 * Math.sin(t * 1.5); if (mode === 'hard') want = Math.sin(t * 2.2) > 0 ? 22 : -22; if (mode === 'step') want = t > 1 && t < 1.8 ? 22 : 0; if (mode === 'none') want = 0;
+  if (mode !== 'mouse') { const ax = Math.max(-90, Math.min(90, (want - sl.vel.x) * 9)); sl.acc.x = ax; sl.vel.x += ax * dt; sl.pos.addScaledVector(sl.vel, dt); sl.bank = -sl.vel.x * .025; sl.yaw = -sl.vel.x * .018; }
+  box.position.copy(sl.pos); box.position.y += .1; box.rotation.set(0, sl.yaw, sl.bank, 'YXZ'); team.update(dt);
+  const fx = q.has('follow') ? sl.pos.x : sl.pos.x * .8 + 0; cam.position.set((view === 'game' ? fx : sl.pos.x) + C[0], sl.pos.y + C[1], sl.pos.z + C[2]); tgt.set((view === 'game' ? fx : sl.pos.x) + L[0], sl.pos.y + L[1], sl.pos.z + L[2]); cam.lookAt(tgt); cam.updateMatrixWorld();
+  for (const h of houses) if (h.position.z > sl.pos.z + 20) h.position.z -= 280; });
+S.scene.traverse((o) => { if (o.isDirectionalLight) { const base = o.position.clone(); S.scene.add(o.target); fns.push(() => { o.position.copy(base).add(sl.pos); o.position.y = sl.pos.y + 30; o.position.z -= 10; o.target.position.copy(sl.pos); o.target.position.z -= 10; }); } if (o.geometry?.type === 'PlaneGeometry' && o.receiveShadow) fns.push(() => { o.position.z = sl.pos.z; }); });
+</script>

@@ -1,0 +1,8 @@
+/* Combo counter + medals: one small canvas for the counter, one for the slam, and a place for the cloud (ui/logo.js draws it) under the cards.
+   The HUD can move the counter with --combo-top / --combo-right on :root; without them it sits under the clock. */
+.cmb { position: fixed; pointer-events: none; display: none; contain: strict; }
+.cmb-ctr { z-index: 6; }
+.cmb-stage { left: 0; top: 0; width: 100%; z-index: 7; }
+.cmb-sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; transform-origin: 50% 45%; }
+.cmb-sky:empty { display: none; }
+.cmb-sky.out { opacity: 0; transform: scale(1.06); transition: opacity .2s ease-in, transform .22s ease-in; }

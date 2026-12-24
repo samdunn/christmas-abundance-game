@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Logo</title>
+<style>html,body{margin:0;height:100%}body{background:linear-gradient(#0a1738,#1d3f7a 58%,#3f6aa8 60%,#dfe9f6 60.3%,#9fb8d8);font:15px system-ui;overflow:hidden}#h{text-align:center;position:absolute;left:50%;top:9%;width:min(88vw,1100px,112vh);transform:translateX(-50%)}#b{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:8px}button{font:inherit;padding:10px 16px;border:0;border-radius:9px;background:#fff3dc;color:#12284a}</style>
+<div id="h"></div><div id="b"><button id="p">Play</button><button id="s">Settle</button><button id="x">Hide</button><button id="c">Cloud</button></div>
+<script type="module">
+// ?still = do not start by itself   ?slow=10 = ten times slower (for film strips)   ?calm = as with reduced motion
+const slow = +(new URLSearchParams(location.search).get('slow') || 1), an = Element.prototype.animate; if (slow !== 1) Element.prototype.animate = function (k, o) { const a = an.call(this, k, o); a.playbackRate = 1 / slow; return a; };
+if (/calm/.test(location.search)) { const m = matchMedia.bind(window); window.matchMedia = (s) => /reduced/.test(s) ? { matches: true } : m(s); }
+const { createLogo, bloom } = await import('../src/ui/logo.js'), log = window.__log = [], ground = () => innerHeight * .6, $ = (i) => document.getElementById(i);
+const now = window.__now = () => Math.round((performance.now() - window.__t0) / slow), L = window.__logo = createLogo($('h'), { get ground() { return ground(); }, onImpact: () => log.push('impact ' + now()) });
+const go = window.__play = () => { window.__t0 = performance.now(); L.play(); }; $('p').onclick = go; $('s').onclick = () => L.settle(); $('x').onclick = () => L.hide(); $('c').onclick = window.__cloud = () => { window.__t0 = performance.now(); bloom(document.body, { x: innerWidth / 2, y: ground(), size: 260 }); };
+if (!/still/.test(location.search)) go(); window.__ready = 1;
+</script></html>

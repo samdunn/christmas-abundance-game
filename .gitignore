@@ -1,0 +1,18 @@
+node_modules/
+shots
+shots/
+dist/
+concept/*/log.txt
+*.blend
+*.blend1
+__pycache__/
+*.pyc
+*.log
+# this machine's folders (tools/local.mjs) and working notes
+tools/local.json
+LOCAL.md
+.env*
+assets/*_wip.glb
+# the full exports of the world tour Santas: made from their .blend files by tools/blender/santa_export.py
+assets/santas/*.glb
+!assets/santas/*-q?.glb

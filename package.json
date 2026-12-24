@@ -1,0 +1,23 @@
+{
+  "name": "christmas-abundance",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser game about a very determined Santa. three.js, WebGL2, no framework.",
+  "homepage": "https://samdunn.org/santa",
+  "repository": "github:samdunn/christmas-abundance-game",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "test": "node tools/check/pace.mjs && node tools/check/steer.mjs && node dev/lines.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "playwright-core": "1.66.1",
+    "sharp": "0.35.6"
+  }
+}

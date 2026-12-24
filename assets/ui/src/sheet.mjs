@@ -1,0 +1,6 @@
+// node assets/ui/src/sheet.mjs out.png  name:scale[:bg] ...   contact sheet of baked files on dark/light grounds
+import { need } from '../../../tools/local.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const { chromium } = need('playwright-core');
+const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [out, ...it] = process.argv.slice(2);
+const h = it.map((s) => { const [n, k = 1, bg = '#16224a'] = s.split(':'); const u = 'data:image/webp;base64,' + fs.readFileSync(path.join(dir, n + '.webp')).toString('base64'); return `<div style="background:${bg};padding:10px;display:inline-block;margin:4px;vertical-align:top"><img src="${u}" onload="this.style.width=this.naturalWidth*${k}+'px'"></div>`; }).join('');
+const b = await chromium.launch({ channel: 'chrome', headless: true }); try { const p = await b.newPage({ viewport: { width: 1500, height: 900 } }); await p.setContent('<body style="margin:0;background:#333">' + h); await p.waitForTimeout(150); const s = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]); await p.screenshot({ path: out, clip: { x: 0, y: 0, width: Math.min(1500, s[0]), height: Math.min(1400, s[1]) }, fullPage: true }); } finally { await b.close(); }

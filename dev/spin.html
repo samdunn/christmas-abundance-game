@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8"><title>Every Santa, every sleigh, one turntable</title>
+<!-- The spinning clip for social media, filmed picture by picture with tools/spin.mjs. window.spin.frame(n) draws picture n (60 a second) and always comes out the same.
+  Santa stands in his sleigh on a mound of snow, the camera, the lamps and the painted wall go round him, so his load, scarf and lanterns move as they do in the game.
+  Everything sits on the beat of the score: 140 a minute, the last six beats at 126. Play it by hand: ?live=1 -->
+<style>
+@font-face{font-family:AbundanceBrush;src:url(../assets/ui/brush.ttf)} @font-face{font-family:Abundance;src:url(../assets/ui/abundance.ttf)}
+html,body{margin:0;height:100%;background:#000;overflow:hidden} canvas{position:absolute;left:0;top:0;width:100vw;height:100vh}
+#t{position:fixed;inset:0;text-align:center;text-shadow:0 .5vw 2.6vw rgba(6,11,38,.5)} #t div{position:absolute;left:0;right:0;white-space:nowrap;font-family:AbundanceBrush,Abundance;line-height:1}
+#a,#b,#c{text-shadow:none} #a{top:73.4%;font-size:9.6vw;color:#d81c28} #b{top:78.9%;font-size:6.2vw;color:#1c2550} #c{top:74.8%;font-size:9.8vw;color:#d81c28}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<div id="t"><div id="a"></div><div id="b"></div><div id="c"></div></div>
+<script type="module">
+import * as THREE from 'three'; import { makeCtx } from '../src/core/ctx.js'; import { BEND } from '../src/core/bend.js'; import { createHero } from '../src/hero/hero.js'; import { createPost } from '../src/fx/post.js'; import { createSky } from '../src/world/sky.js'; import { SANTAS } from '../src/hero/santas.js'; import { SLEIGHS } from '../src/hero/sleighs/index.js';
+const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, dpr = devicePixelRatio, BEAT = 60 / 140, FPS = 60, ease = (x) => 1 - (1 - x) ** 3, nameOf = (L, id) => L.find((s) => s.id === id).name;
+// ---- the wall behind each pair: [first colour, colour of the glow behind him, the word on it, the move he makes]. Chosen against his coat, so he always stands out
+const WALL = {
+  classic: ['#24398f', '#4668d8', '', 'shades'], suburbia: ['#1f4f8f', '#3f86cf', 'SUBURBIA', 'thumbsUp'], paris: ['#5b3a86', '#9a63c0', 'PARIS', 'armsWide'], tokyo: ['#0e6a72', '#1fb0ac', 'TOKYO', 'fistPump'], santorini: ['#c4573f', '#f0905f', 'SANTORINI', 'shades'],
+  australia: ['#0f7f95', '#38bcc0', 'AUSTRALIA', 'armsWide'], boston: ['#8c5a1c', '#d59a3c', 'BOSTON', 'point'], newyork: ['#25356b', '#4a67b8', 'NEW YORK', 'noLook'], northpole: ['#1d6650', '#3fa37d', 'NORTH POLE', 'armsWide'] };
+const TOUR = ['suburbia', 'paris', 'tokyo', 'santorini', 'australia', 'boston', 'newyork', 'northpole'];
+// ---- what is on when: { b: beat, santa, sleigh, wall, a, b2, c: the lettering, act }
+const CUE = [{ b: 0, santa: 'classic', sleigh: 'classic', wall: 'classic', c: 'The same cheer.' }, { b: 2, santa: 'classic', sleigh: 'classic', wall: 'classic', c: 'Different laundry.', act: '' }];
+TOUR.forEach((id, i) => CUE.push({ b: 4 + 2 * i, santa: id, sleigh: id, wall: id, a: nameOf(SANTAS, id), b2: nameOf(SLEIGHS, id) }));
+// then any Santa on any sleigh: first he changes, then the sleigh does, once a beat, at the end twice
+const MIX = 20, LAST = 36, END = 42; { const S = ['australia', 'tokyo', 'boston', 'suburbia', 'paris', 'newyork', 'santorini', 'northpole', 'australia', 'classic'], L = ['northpole', 'paris', 'australia', 'newyork', 'boston', 'santorini', 'tokyo', 'suburbia', 'newyork', 'classic']; let s = 'northpole', l = 'northpole', w = 'northpole', k = 0, i = 0; for (let b = MIX; b < LAST - .01; b += b >= 28 ? .5 : 1, i++) { if (i % 2) l = L[(k++) % L.length]; else { s = S[k % S.length]; w = s; } CUE.push({ b, santa: s, sleigh: l, wall: w, c: b < 24 ? 'Any Santa.' : b < 28 ? 'Any sleigh.' : 'Everyone gets Christmas.', plain: 1 }); }
+  // the last six beats: both at once, twice a beat, and then the one they all know
+  const A = ['tokyo', 'northpole', 'paris', 'newyork', 'santorini', 'boston', 'australia', 'suburbia', 'tokyo', 'paris'], B = ['boston', 'suburbia', 'newyork', 'santorini', 'northpole', 'tokyo', 'paris', 'australia', 'suburbia', 'northpole']; for (let i = 0; i < 10; i++) CUE.push({ b: LAST + i / 2, santa: A[i], sleigh: B[i], wall: 'classic', c: 'No exceptions.', plain: 1, act: '' }); CUE.push({ b: LAST + 5, santa: 'classic', sleigh: 'classic', wall: 'classic', c: 'No exceptions.', plain: 1, act: 'armsWide' }); }
+const TL = LAST * BEAT, B2 = 60 / 126, beatOf = (t) => t <= TL + 1e-9 ? t / BEAT : LAST + (t - TL) / B2, timeOf = (b) => b <= LAST ? b * BEAT : TL + (b - LAST) * B2;
+// ---- how far round: 0 = nose and face to the camera. In the tour he whips round at the back, where he changes, and takes his time in front; later he just keeps turning
+const LEAN = -.075, turn = (u, a) => u + a / (2 * Math.PI) * Math.sin(2 * Math.PI * u);           // 0..1 -> 0..1, slowest in the middle
+function angle(beat) { if (beat < 4) { const u = beat / 4, s = .16, e = .62; return -.17 + s * u + (.5 + LEAN + .17 - s) * Math.max(0, (u - e) / (1 - e)) ** 2.1; } // from three quarters, slowly towards his face, then off he goes
+  if (beat >= LAST) { const u = Math.min(1, (beat - LAST) / 6); return .5 + LEAN + 10 + 1.5 * (1 - (1 - u) ** 2) + .02; }
+  if (beat < MIX) { const k = Math.floor((beat - 4) / 2), u = (beat - 4) / 2 - k; return .5 + LEAN + k + turn(u, .74); } const u = (beat - MIX) / 8; return .5 + LEAN + 8 + Math.floor(u) + turn(u - Math.floor(u), .6); }
+
+const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }); R.setPixelRatio(dpr); R.setSize(W, H); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(R.domElement);
+const acc = document.createElement('canvas'); acc.width = R.domElement.width; acc.height = R.domElement.height; R.domElement.after(acc); const ax = acc.getContext('2d');   // where the parts of a blurred picture are put together
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(33, W / H, .3, 400), ctx = makeCtx({ renderer: R, scene, camera: cam, seed: 7 }); ctx.quality = 2; for (const k of ['bend_pars', 'project_vertex']) for (const v of [BEND.k, BEND.kx]) THREE.ShaderChunk[k] = THREE.ShaderChunk[k].replaceAll(String(v), '0.0');   // no round earth in a studio
+
+const post = ctx.post = createPost(ctx); post.setSize(W, H, dpr); const before = new Set(scene.children); const sky = await createSky(ctx); sky.update?.(1 / 60, ctx); for (const o of scene.children) if (!before.has(o)) o.visible = false; scene.fog = null;   // of the sky only the light it throws on metal and glass is used
+const S = ctx.run.sleigh; S.pos.set(0, 0, 0); S.vel.set(0, 0, -30); S.acc = new THREE.Vector3(); S.yaw = 0; S.boost = 0;
+const hero = ctx.hero = await createHero(ctx); scene.add(hero.group);
+const rig = new THREE.Group(); scene.add(rig); rig.add(cam); cam.position.set(0, 4.3, 18.4); cam.lookAt(0, .62, 0);
+const key = new THREE.DirectionalLight(0xfff0d8, 3.1); key.position.set(-6, 9.5, 8.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6.5, bottom: -5, near: 1, far: 34 }); key.shadow.bias = -.0006; key.shadow.normalBias = .035; key.shadow.radius = 5; rig.add(key, key.target);
+const rim = new THREE.DirectionalLight(0xbfd6ff, 2.2); rim.position.set(7, 7, -8); rig.add(rim, rim.target); const rim2 = new THREE.DirectionalLight(0xffd9a0, 1.1); rim2.position.set(-8, 4, -6); rig.add(rim2, rim2.target); const hemi = new THREE.HemisphereLight(0xdfe6ff, 0x9aa2c4, 1.5); scene.add(hemi);
+const snow = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 24), new THREE.MeshStandardMaterial({ color: 0xdbe6ff, roughness: .96 })); snow.scale.set(3.55, .62, 3.55); snow.receiveShadow = true; rig.add(snow);
+const DZ = 60, wh = 2 * Math.tan(cam.fov * Math.PI / 360) * DZ, wall = new THREE.Mesh(new THREE.PlaneGeometry(wh * W / H, wh), new THREE.MeshBasicMaterial({ fog: false })); wall.position.set(0, 0, -DZ); cam.add(wall);
+await Promise.all(['AbundanceBrush', 'Abundance'].map((f) => document.fonts.load(`100px ${f}`))); const walls = {};
+for (const [id, [dark, glow, word]] of Object.entries(WALL)) for (const plain of [0, 1]) { const c = document.createElement('canvas'), w = c.width = 1080, h = c.height = 1920, x = c.getContext('2d'); x.fillStyle = dark; x.fillRect(0, 0, w, h); const g = x.createRadialGradient(w / 2, h * .5, 0, w / 2, h * .5, h * .56); g.addColorStop(0, glow); g.addColorStop(1, glow + '00'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  if (word && !plain) { let s = 400; x.font = `${s}px AbundanceBrush`; s = Math.min(430, s * 960 / x.measureText(word).width); x.font = `${s}px AbundanceBrush`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff3dc'; x.fillText(word, w / 2, 470); }
+  const t = walls[id + plain] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+const $ = (id) => document.getElementById(id), hide = () => { hero.team.group.visible = false; for (const o of hero.group.children) if (/rein|wake|trace/i.test(o.name)) o.visible = false; }; window.names = hero.group.children.map((o) => o.name + ':' + o.type);
+const shiny = new Set(); let cue = -1, last = -1; const put = (el, s, t) => { el.textContent = s || ''; if (s) { el.style.fontSize = el.id === 'c' && s.length > 20 ? '7.4vw' : ''; const u = Math.min(1, t / .13); el.style.transform = `translateY(${(1 - ease(u)) * 1.6}vw) scale(${.9 + .1 * ease(u)})`; el.style.opacity = u > 0 ? 1 : 0; } };
+async function step(t, dt) {   // the world at second t
+  const beat = beatOf(t); let k = cue; while (CUE[k + 1] && CUE[k + 1].b <= beat + 1e-6) k++;
+  if (k !== cue) { const c = CUE[k], o = CUE[cue]; if (hero.model.id !== c.sleigh) { await hero.setSleigh(c.sleigh); hero.springs.y.v += 1.5; } if (hero.santa.id !== c.santa) await hero.setSanta(c.santa); hide(); shiny.clear(); hero.group.traverse((q) => { for (const m of [q.material].flat()) if (m?.envMap) shiny.add(m); }); wall.material.map = walls[c.wall + (c.plain ? 1 : 0)]; wall.material.needsUpdate = true; const act = c.act ?? (o && o.santa === c.santa && c.plain ? '' : WALL[c.santa][3]); if (act) later = { at: t + (c.b === 0 ? .25 : .1), act }; cue = k; }
+  if (later && t >= later.at) { hero.santa.play(later.act); later = null; }
+  ctx.dt = ctx.realDt = dt; ctx.time += dt; ctx.realTime += dt; hero.update(dt); hide(); const a = angle(beat) * 2 * Math.PI; rig.rotation.y = Math.PI + a; scene.environmentRotation.y = rig.rotation.y; for (const m of shiny) m.envMapRotation.y = rig.rotation.y;   // what the gold mirrors goes round with the camera, as if he flew away from it
+  const pop = Math.exp(-(t - timeOf(CUE[cue].b)) * 9); cam.fov = 33 - .9 * pop; cam.updateProjectionMatrix(); snow.position.y = -1.62;
+} let later = null;
+async function frame(n, sub = 6, draw = true) {
+  const t = n / FPS, fast = Math.abs(angle(beatOf(t + 1 / FPS)) - angle(beatOf(t))) * 360, parts = fast > 3 ? sub : 1;
+  if (last < 0) { cue = 0 - 1; for (let i = 0; i < 90; i++) { await step(0, 1 / 60); if (i % 6 === 0) post.render(1 / 60); } later = { at: .12, act: 'shades' }; } for (let i = 0; i < parts; i++) { await step(t + i / parts / FPS * .6, i ? .6 / parts / FPS : 1 / FPS - (parts > 1 ? .6 * (parts - 1) / parts / FPS : 0)); scene.updateMatrixWorld(); post.mood?.({ dof: 0, speed: 0, bay: 0, dawn: 0 }); if (draw) post.render(1 / FPS / parts); if (draw && parts > 1) { ax.globalAlpha = 1 / (i + 1); ax.drawImage(R.domElement, 0, 0); } }
+  acc.style.display = parts > 1 ? '' : 'none'; const c = CUE[cue], since = t - timeOf(CUE.findLast?.((q, i) => i <= cue && (q.c || q.a) !== (CUE[i - 1]?.c || CUE[i - 1]?.a))?.b ?? c.b); put($('a'), c.a, since - .06); put($('b'), c.b2, since - .1); put($('c'), c.c, since); last = n; return { cue, beat: beatOf(t), parts };
+}
+window.spin = { post, frame, CUE, END, BEAT, seconds: timeOf(END), angle, hero, ctx, scene, rig, cam, wall, key, rim, hemi }; await new Promise((r) => setTimeout(r, 2500)); await frame(0, 1); await frame(0, 1); last = -1; window.__ready = true;   // the last small textures come in on their own time: without the wait his gold starts out black
+if (Q.has('live')) { let n = 0; const go = async () => { await frame(n++ % Math.round(timeOf(END) * FPS)); requestAnimationFrame(go); }; go(); }
+</script>

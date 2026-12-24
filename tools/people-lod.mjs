@@ -1,0 +1,24 @@
+// The people for smaller machines: node tools/people-lod.mjs      run it again when assets/residents.glb changes
+//   residents-q1.glb   without the close-up versions, which only quality 2 draws
+//   residents-q0.glb   only the light versions, made here instead of on the phone, with nothing but the points they use
+import fs from 'node:fs'; import { registerHooks } from 'node:module'; import { pathToFileURL, fileURLToPath } from 'node:url'; import path from 'node:path';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), at = (p) => pathToFileURL(path.join(ROOT, p)).href;
+registerHooks({ resolve(s, c, next) { if (s === 'three') return { url: at('vendor/three.module.js'), format: 'module', shortCircuit: true }; if (s.startsWith('three/addons/')) return { url: at('vendor/jsm/' + s.slice(13)), format: 'module', shortCircuit: true }; const r = next(s, c); return r.url.startsWith('file:') && r.url.endsWith('.js') ? { ...r, format: 'module' } : r; } });
+const { lighten } = await import(at('src/world/residents.js'));
+const b = fs.readFileSync(path.join(ROOT, 'assets/residents.glb')), jl = b.readUInt32LE(12), J = JSON.parse(b.slice(20, 20 + jl)), bin = b.buffer.slice(b.byteOffset + 28 + jl, b.byteOffset + b.length);
+const TYPE = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, W = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+const read = (i) => { const a = J.accessors[i], v = J.bufferViews[a.bufferView]; if (v.byteStride && v.byteStride !== W[a.type] * TYPE[a.componentType].BYTES_PER_ELEMENT) throw Error('interleaved'); return { a, w: W[a.type], d: new TYPE[a.componentType](bin, (v.byteOffset || 0) + (a.byteOffset || 0), a.count * W[a.type]) }; };
+const pace = { due: false, rest: async () => {} }, info = (n) => n.extras || J.meshes[n.mesh].extras || {}, near = {}; for (const n of J.nodes) if (n.mesh !== undefined && !info(n).far) near[info(n).kind] = info(n);
+async function write(name, light) {
+  const G = { asset: { version: '2.0', generator: 'people-lod' }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], accessors: [], bufferViews: [], buffers: [{ byteLength: 0 }] }, parts = []; let size = 0, points = 0, tris = 0;
+  const put = (d, a, more = {}) => { const u = new Uint8Array(d.buffer, d.byteOffset, d.byteLength), pad = (4 - size % 4) % 4; if (pad) { parts.push(new Uint8Array(pad)); size += pad; } G.bufferViews.push({ buffer: 0, byteOffset: size, byteLength: u.length }); parts.push(u); size += u.length; G.accessors.push({ ...a, ...more, bufferView: G.bufferViews.length - 1, byteOffset: 0 }); return G.accessors.length - 1; };
+  for (const n of J.nodes) {
+    if (n.mesh === undefined || !info(n).far) continue; const u = { ...near[info(n).kind], ...info(n) }, p = J.meshes[n.mesh].primitives[0], A = Object.fromEntries(Object.entries(p.attributes).map(([k, i]) => [k, read(i)])); let ix = read(p.indices).d, keep = null;
+    if (light) { ix = await lighten(A.POSITION.d, A._BONE.d, ix, 580, u.J.head[1], pace); const to = new Map(); keep = []; ix = Uint16Array.from(ix, (i) => { if (!to.has(i)) { to.set(i, keep.length); keep.push(i); } return to.get(i); }); }
+    const attributes = {}; for (const [k, { a, w, d }] of Object.entries(A)) { let o = d; if (keep) { o = new d.constructor(keep.length * w); keep.forEach((i, q) => { for (let j = 0; j < w; j++) o[q * w + j] = d[i * w + j]; }); } const more = { count: o.length / w }; if (k === 'POSITION') { more.min = [0, 1, 2].map((j) => Math.min(...Array.from({ length: more.count }, (_, q) => o[q * 3 + j]))); more.max = [0, 1, 2].map((j) => Math.max(...Array.from({ length: more.count }, (_, q) => o[q * 3 + j]))); } attributes[k] = put(o, a, more); points += k === 'POSITION' ? more.count : 0; }
+    tris += ix.length / 3; G.meshes.push({ name: n.name, primitives: [{ attributes, indices: put(ix, { componentType: 5123, count: ix.length, type: 'SCALAR' }) }] }); const { mesh, extras, ...rest } = n; G.scenes[0].nodes.push(G.nodes.length); G.nodes.push({ ...rest, mesh: G.meshes.length - 1, extras: u });
+  }
+  G.buffers[0].byteLength = size; let js = Buffer.from(JSON.stringify(G)); js = Buffer.concat([js, Buffer.alloc((4 - js.length % 4) % 4, 32)]); let body = Buffer.concat(parts); body = Buffer.concat([body, Buffer.alloc((4 - body.length % 4) % 4)]); const head = Buffer.alloc(20), mid = Buffer.alloc(8); [0x46546c67, 2, 28 + js.length + body.length, js.length, 0x4e4f534a].forEach((x, i) => head.writeUInt32LE(x, i * 4)); mid.writeUInt32LE(body.length, 0); mid.writeUInt32LE(0x004e4942, 4);
+  fs.writeFileSync(path.join(ROOT, 'assets', name), Buffer.concat([head, js, mid, body])); console.log(name, ((28 + js.length + body.length) / 1024).toFixed(0) + ' KB', points, 'points', tris, 'triangles');
+}
+await write('residents-q0.glb', true); await write('residents-q1.glb', false); process.exit(0);

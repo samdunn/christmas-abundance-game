@@ -1,0 +1,55 @@
+// Midnight Express: a violet drift wedge on glowing runners, with a split pink wing. A boost runs cyan light down the runners from nose to tail,
+// and the four rings at the back flare up one after the other.
+const VIOLET = 0x5a2bb8, DEEP = 0x35187c, PINK = 0xff2f92, CYAN = 0x08c4f0, BLACK = 0x1c1830;
+const RUN = 0, N = 8, NOSE = 8, EDGE = 9, RING = 10, HEAD = 14, PIPE = 15;
+export default {
+  id: 'tokyo', reins: 0x2a1a48, ao: .7,
+  atlas: { w: 2048, h: 1280, ground: '#3a1c86', white: [1990, 1220, 50], cells: { side: { at: [0, 0, 2048, 560], plane: 'zy', range: [-3, 2.5, -.25, 1.25] }, hood: { at: [0, 568, 1100, 700], plane: 'xz', range: [-1.25, 1.25, -3, -1.4] }, back: { at: [1108, 568, 800, 400], plane: 'xy', range: [-1.5, 1.5, -.1, 1.2] } } },
+  bones: [['scuttle', 0, [-1.83, .8, 1.2]], ['shovel', 'scuttle', [.12, .38, .1], [.35, .3, -.4]]],
+  halos: [['hull', [.52, .63, 2.62], RING + 2, .5, '#ff2f92'], ['hull', [.93, .63, 2.62], RING + 3, .5, '#ff2f92'], ['hull', [-.52, .63, 2.62], RING + 1, .5, '#ff2f92'], ['hull', [-.93, .63, 2.62], RING, .5, '#ff2f92'], ['hull', [1, -.63, 2.6], RUN + 7, .6, '#18c4ff'], ['hull', [-1, -.63, 2.6], RUN + 7, .6, '#18c4ff'], ['hull', [.21, .02, 2.8], PIPE, .55, '#ff5ab0'], ['hull', [-.21, .02, 2.8], PIPE, .55, '#ff5ab0'], ['hull', [.56, .74, -2.3], HEAD, .5, '#ffe2b0'], ['hull', [-.56, .74, -2.3], HEAD, .5, '#ffe2b0']],
+  presents(add, pile) { pile({ y: .98, back: 1.96, front: .78, w: .98 }); },
+  paint: {
+    side(x, m, P) { const { W, H, X, Y, rnd } = m; P.brush(x, W, H, rnd, ['#8a4cf0', '#6a30d4', '#4a1fa4', '#2c1270'], ['#a868ff', '#3a1a90', '#4a5cf0', '#7a34e0'], { n: 420, a: .13, w: 26 }); const p = (a) => a.map(([z, y]) => [X(z), Y(y)]);
+      P.fill(x, p([[-1.7, .3], [.55, .66], [.38, .42], [1.05, .5], [.86, .3], [2.2, .98], [2.5, .98], [2.5, .8], [1.28, .06], [1.42, .28], [.72, .14], [.9, .34]]), '#c81a70'); P.fill(x, p([[-1.55, .33], [.62, .7], [.46, .47], [1.12, .55], [.94, .37], [2.2, 1.02], [2.5, 1.04], [2.5, .88], [1.36, .15], [1.5, .36], [.8, .22], [.98, .41]]), '#ff3f9c'); P.line(x, p([[-1.5, .345], [.62, .7]]), 5, '#ff9ccf'); P.line(x, p([[.94, .37], [2.2, 1.02]]), 5, '#ff9ccf');
+      for (const z of [-.95, 1.72]) P.line(x, p([[z, 1.2], [z + .05, .3], [z + .25, -.2]]), 4, 'rgba(18,4,50,.7)'); x.fillStyle = '#150c30'; for (let i = 0; i < 4; i++) P.fill(x, p([[1.5 + i * .02, .02 - i * .055], [2.2, .06 - i * .055], [2.2, .035 - i * .055], [1.5 + i * .02, -.01 - i * .055]]), '#150c30'); P.scratches(x, W, H, rnd, 40, 'rgba(220,200,255,.2)', 'rgba(10,0,40,.3)'); },
+    hood(x, m, P) { const { W, H, X, Y, rnd } = m; P.brush(x, W, H, rnd, ['#4a20a8', '#6630d0', '#7a40e4', '#6a34d4'], ['#9a5cff', '#3a1a90', '#4a5cf0'], { n: 320, a: .13, vertical: true, w: 26 }); const p = (a) => a.map(([q, z]) => [X(q), Y(z)]); for (const s of [1, -1]) { P.fill(x, p([[s * .1, -1.4], [s * .3, -1.4], [s * .14, -3], [s * .05, -3]]), 'rgba(170,120,255,.4)'); P.line(x, p([[s * .34, -1.4], [s * .16, -3]]), 5, 'rgba(16,4,50,.75)'); P.line(x, p([[s * .9, -1.4], [s * .55, -2.9]]), 4, 'rgba(16,4,50,.6)'); } P.line(x, p([[-1.1, -1.62], [1.1, -1.62]]), 4, 'rgba(16,4,50,.6)'); P.scratches(x, W, H, rnd, 30, 'rgba(220,200,255,.2)', 'rgba(10,0,40,.3)'); },
+    back(x, m, P) { const { W, H, X, Y, rnd } = m; P.brush(x, W, H, rnd, ['#9a5cff', '#7236de', '#4c20aa', '#2c1270'], ['#b478ff', '#3a1a90', '#4a5cf0'], { n: 260, a: .14, w: 24 }); P.line(x, [[X(-1.2), Y(.98)], [X(1.2), Y(.98)]], 5, 'rgba(16,4,50,.6)'); P.line(x, [[X(-1.2), Y(1.0)], [X(1.2), Y(1.0)]], 3, 'rgba(220,190,255,.6)'); P.scratches(x, W, H, rnd, 30, 'rgba(220,200,255,.2)', 'rgba(10,0,40,.3)'); },
+  },
+  build(K) {
+    const { V3, PI, TAU, lerp, at, put, panel, lamp, both, plate, path, bar, tube, ball, ring, lathe, cyl, rbox, folded, mirror, face } = K, ZT = 2.45;
+    // right half of the folded body: keel, chine, crease, shoulder, rim
+    const S = [[-3, [[0, -.02], [.42, -.02], [.6, .07], [.5, .12], [0, .14]]], [-2.35, [[0, -.14], [.72, -.12], [1.0, .14], [.7, .38], [0, .46]]], [-1.42, [[0, -.2], [.86, -.17], [1.22, .22], [.95, .68], [0, .82]]]], C = [[-1.42, [[0, -.2], [.86, -.17], [1.22, .22], [.98, .72], [.9, .8]]], [-.1, [[0, -.22], [.92, -.18], [1.3, .3], [1.08, .84], [.98, .92]]], [1.2, [[0, -.2], [.98, -.14], [1.38, .4], [1.2, 1.02], [1.07, 1.1]]], [ZT, [[0, -.08], [.98, -.04], [1.46, .5], [1.24, 1.08], [1.08, 1.15]]]].map(([z, p]) => ({ z, p })), F = S.map(([z, p]) => ({ z, p }));
+    const cut = (st, a, b) => st.map((q) => ({ z: q.z, p: q.p.slice(a, b + 1) })); both((s) => { const g = (h, d) => face(s > 0 ? h : mirror(h), d); panel('side', g(folded(cut(F, 1, 2), { sub: 3 }), [s, -.5, 0]), null, { surface: 'candy' }); panel('hood', g(folded(cut(F, 2, 4), { sub: 3 }), [s * .1, 1, -.3]), null, { surface: 'candy' }); panel('side', g(folded(cut(C, 1, 4), { sub: 3 }), [s, .2, 0]), null, { surface: 'candy' });
+      put('matte', g(folded(cut(F, 0, 1)), [0, -1, 0]), BLACK); put('matte', g(folded(cut(C, 0, 1)), [0, -1, 0]), BLACK); put('leather', g(folded(C.map((q) => ({ z: q.z, p: [[q.p[4][0] - .07, .1], [q.p[4][0] - .03, q.p[4][1] - .02], q.p[4]] })), { sub: 2 }), [-s, 0, 0]), 0x2c2046);
+      put('leather', bar(C.map((q) => [s * (q.p[4][0] - .015), q.p[4][1] + .02, q.z]), .1, .06, { r: .025, k: 2 }), 0x2a2140); put('candy', bar(C.map((q) => [s * (q.p[4][0] - .062), q.p[4][1] + .045, q.z]), .025, .025), PINK);
+      // light line round the nose
+      lamp(NOSE, 'bulb', bar([[0, .06, -3.03], [s * .6, .075, -3.02], [s * 1.02, .145, -2.36], [s * 1.24, .225, -1.42], [s * 1.31, .29, -.2]], .05, .042, { ref: [0, 1, 0], r: .015 }), CYAN).userData.care = 4;
+      // pop-up headlight
+      put('candy', rbox(.44, .24, .36, .03), VIOLET, at(s * .56, .58, -2.08, .08)); put('matte', rbox(.4, .2, .04, .01), BLACK, at(s * .56, .585, -2.27, .08)); lamp(HEAD, 'bulb', rbox(.32, .13, .04, .02), 0xffe9c4, at(s * .56, .585, -2.285, .08));
+      put('candy', ball(.13, 14), VIOLET, at(s * 1.12, 1.06, -1.2)); put('steel', tube([[s * 1.0, .74, -1.2], [s * 1.1, 1.0, -1.2]], .028), 0x40465a);
+      // runner: dark blade with a light slab through its middle, eight lamps from nose to tail
+      const run = K.runnerLine({ x: s, zr: 2.32, zf: -1.9, tail: [.31, .15, .62], neck: null, nose: [.34, .12, .86], n: 24 }).reverse(); put('candy', bar(run, .2, .17, { r: .03, taper: (u) => .75 + .25 * K.smooth(0, .1, Math.min(u, 1 - u)) }), DEEP, null, 'up'); const n = run.length - 1; for (let i = 0; i < N; i++) { const a = Math.round(i / N * n), b = Math.round((i + 1) / N * n), p = run.slice(a, b + 1), q = [bar(p, .22, .055, { r: .012 }), bar(p, .06, .188, { r: .012 })]; for (const g of q) lamp(RUN + i, 'bulb', g, CYAN).userData.care = 3; }
+      K.strut(s, -1.25, { x1: .84, y1: -.12, color: 0x6c6f86 }); K.strut(s, 1.35, { x1: .92, y1: -.08, color: 0x6c6f86 });
+      // wing: blade and fin in one, tall end plate leaning out
+      put('candy', plate([[.07, 1.54], [1.56, 1.61], [1.54, 1.48], [.42, 1.42], [.3, 1.25], [.12, .84]].map(([x, y]) => [s * x, y]).sort(() => 0), .36, .02), PINK, at(0, 0, 2.56), 'up'); put('candy', plate([[1.62, 1.02], [2.4, .98], [3.0, 2.05], [2.62, 2.16]], .09, .022), PINK, at(s * 1.46, -.02, 0, 0, -PI / 2, 0).premultiply(new K.THREE.Matrix4().makeTranslation(s * -1.4, -1, 0)).premultiply(new K.THREE.Matrix4().makeRotationZ(-s * .34)).premultiply(new K.THREE.Matrix4().makeTranslation(s * 1.36, 1, 0)), 'up');
+      put('matte', plate([[1.0, 1.06], [1.14, 1.06], [1.12, 1.48], [1.02, 1.46]].map(([x, y]) => [s * x, y]), .22, .015), BLACK, at(0, 0, 2.42));
+      // corner arrows
+      lamp(EDGE, 'bulb', bar([[s * 1.235, 1.0, ZT + .07], [s * 1.42, .52, ZT + .07], [s * 1.1, .06, ZT + .07]], .06, .075, { ref: [0, 0, 1], r: .015 }), CYAN).userData.care = 5;
+      for (const x of [.52, .93]) { const i = RING + (s > 0 ? x < .6 ? 2 : 3 : x < .6 ? 1 : 0); put('matte', cyl(.19, .2, .05, 20), 0x100c20, at(s * x, .63, ZT + .12, PI / 2)); lamp(i, 'bulb', ring(.135, .034, 26, 7), PINK, at(s * x, .63, ZT + .15)).userData.care = 7; put('chrome', ball(.045, 8), 0x9a90c0, at(s * x, .63, ZT + .13)); }
+      put('chrome', lathe([[.1, -.2], [.155, -.2], [.165, .16], [.16, .19], [.13, .19], [.12, .15], [.11, -.1]], 20, .5), 0xc4c8dc, at(s * .21, .02, ZT + .12, PI / 2)); lamp(PIPE, 'glass', cyl(.12, .12, .02, 16), 0xff4a9c, at(s * .21, .02, ZT + .16, PI / 2));
+      for (const x of [.5, .72, .94]) put('matte', plate([[ZT - .5, .0], [ZT + .28, .06], [ZT + .16, -.36], [ZT - .4, -.26]], .045, .01), 0x272138, at(s * x, 0, 0, 0, -PI / 2, 0)); });
+    // tail
+    const last = C[3].p.slice(1), back = [...last, ...last.slice().reverse().map(([x, y]) => [-x, y])]; panel('back', plate(back, .12, .03, { seg: 2 }), at(0, 0, ZT), { surface: 'candy' }); put('matte', plate([[-1.18, .83], [1.18, .83], [1.27, .62], [1.1, .3], [.7, .3], [.56, .42], [-.56, .42], [-.7, .3], [-1.1, .3], [-1.27, .62]].reverse(), .08, .02), 0x191428, at(0, 0, ZT + .07));
+    lamp(EDGE, 'bulb', bar([[-.72, .22, ZT + .1], [-.55, .35, ZT + .1], [.55, .35, ZT + .1], [.72, .22, ZT + .1]], .06, .055, { ref: [0, 0, 1], r: .015 }), CYAN).userData.care = 5; put('matte', plate([[-1.02, .14], [1.02, .14], [.94, -.12], [-.94, -.12]].reverse(), .3, .02), 0x272138, at(0, 0, ZT - .02));
+    put('matte', plate([[-.95, .8], [.95, .8], [.86, .0], [-.86, .0]].reverse(), .06, .01), 0x221a38, at(0, 0, -1.4)); put('matte', rbox(1.86, .06, 2.0, .01), 0x241c3a, at(0, .92, 1.42)); put('matte', rbox(1.7, .06, 1.5, .01), 0x241c3a, at(0, .1, -.75));
+    K.seat({ color: 0x3c2268, w: .86, style: 'pleat', trim: 'candy', trimColor: PINK, base: 0x1e1634, back: 1.46 });
+    put('chrome', tube(path([[-.82, .74, -1.36], [-.8, 1.05, -1.34], [-.62, 1.36, -1.28], [0, 1.46, -1.25], [.62, 1.36, -1.28], [.8, 1.05, -1.34], [.82, .74, -1.36]], 30), .042, { n: 8, ref: [0, 0, 1] }), 0xd4d8ea);
+    K.bucket({}); put('steel', bar([[-1.3, .72, 1.2], [-1.48, .82, 1.2]], .08, .12, { ref: [0, 0, 1] }), 0x4a5068); void TAU; void lerp; void V3;
+  },
+  react(M, s, dt) {
+    const m = M.mem, t = M.time, b = Math.min(1, s.boost); if (b > .25 && !m.on) { m.on = true; m.run = 0; } if (b < .1) m.on = false; if (m.run !== undefined) m.run += dt; const r = m.run ?? 9, all = M.ease('all', m.on && r > .34 ? 1 : 0, 7, dt); m.kick = Math.max(0, (m.kick || 0) - dt * 2.6); if (s.hit || s.coal) m.kick = 1; const st = Math.min(1, s.streak / 8);
+    for (let i = 0; i < N; i++) { const w = Math.exp(-(((r / .42) * (N + 1) - i - .5) ** 2) * .7); M.lamp(RUN + i, .62 + .35 * st + 2.6 * w + all * (1.1 + .3 * Math.sin(t * 26 - i * 1.1)) + .5 * m.kick); }
+    for (let i = 0; i < 4; i++) { const d = Math.max(0, r - .36 - (i === 1 || i === 2 ? 0 : .09)), f = d > 0 && r < 2 ? Math.exp(-d * 2.4) : 0; M.lamp(RING + i, .85 + .5 * st + 3.6 * f + 1.5 * all + 1.2 * m.kick, 1, 1 + f * 1.5, 1 + f * .4); }
+    M.lamp(NOSE, .9 + .3 * st + .7 * all); M.lamp(EDGE, .8 + .35 * st + 1.0 * all + .6 * m.kick); M.lamp(HEAD, 2.6); M.lamp(PIPE, .12 + 3.4 * all * (.8 + .2 * Math.sin(t * 47)) + 1.6 * m.kick * m.kick);
+  },
+};

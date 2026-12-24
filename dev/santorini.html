@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>places</title><script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// ?place=newyork&naughty=0|1|2(mixed)&view=game|close|sheet|land&style=n&sky=0
+import { stage } from './harness.js'; import santorini from '../src/world/places/santorini.js'; const PLACES = [santorini]; import { makeRng } from '../src/core/ctx.js';
+const q = new URLSearchParams(location.search), view = q.get('view') || 'game', naughty = q.get('naughty') ?? '2', P = PLACES.find((p) => p.id === (q.get('place') || 'santorini')) || PLACES[0];
+const camZ = +(q.get('z') || 0), game = view === 'game' || view === 'land', px = +(q.get('x') || 0);
+const S = await stage({ cam: game ? [px, 21, camZ + 13] : view === 'close' ? [6, 9, 22] : [0, 16, 40], look: game ? [px, 21 - Math.tan(20 * Math.PI / 180) * 60, camZ + 13 - 60] : view === 'close' ? [0, 4.6, 0] : [0, 5, 0], fov: game ? +(q.get('fov') || 58) : 40, ground: !(q.get('sky') !== '0'), lights: !(q.get('sky') !== '0'), sky: q.get('sky') !== '0', fog: .0055 });
+const { ctx, THREE, scene } = S; window.S = S; S.noOrbit = game;
+if (q.has('q')) ctx.quality = +q.get('q');
+if (q.get('sky') !== '0') { try { const m = await import('../src/world/ground.js'); ctx.ground = m.createGround(ctx); S.onUpdate((dt) => ctx.ground.update?.(dt)); } catch (e) { console.info('no ground', String(e).slice(0, 120)); const g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 80, 80), new THREE.MeshStandardMaterial({ color: P.palette.snow, roughness: .95 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g); }
+  if (!ctx.sky) { const hemi = new THREE.HemisphereLight(0x7f9cf0, 0x26304f, 1.1); scene.add(hemi); const moon = new THREE.DirectionalLight(0xbdd2ff, 2.4); moon.position.set(-28, 46, 18); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); const c = moon.shadow.camera; c.left = c.bottom = -60; c.right = c.top = 60; c.far = 160; moon.shadow.bias = -.0006; moon.shadow.normalBias = .05; scene.add(moon); }
+  try { ctx.sky?.setPlace?.(P); ctx.ground?.setPlace?.(P); } catch (e) { console.error(e); } }
+const t0 = performance.now(), F = await P.houses(ctx), t1 = performance.now(), rng = makeRng(+(q.get('seed') || 5)), houses = [], only = q.has('style') ? +q.get('style') : null;
+const bad = (i) => naughty === '2' ? rng() < .4 : naughty === '1'; const info = (n) => ({ name: 'Pat', reason: 'dev', naughty: n });
+const add = (x, z, ry, i) => { const n = bad(i), h = F.make({ seed: only ?? Math.floor(rng() * 1e6), style: only ?? i, naughty: n, info: info(n) }); h.group.position.set(x, 0, z); h.group.rotation.y = ry; h.group.updateMatrixWorld(true); scene.add(h.group); houses.push(h); return h; };
+if (game) { let i = 0; for (let k = 0; k < 4; k++) { const z0 = -k * 66 + 20, c = { id: k, z0, z1: z0 - 66, place: P, rng: rng.fork(), lots: [] }; for (let j = 0; j < 3; j++) for (const side of [-1, 1]) for (const row of [0, 1]) { const lot = { x: side * (row ? 33.5 : 15.2), z: z0 - 22 * (j + .5) - (side > 0 ? 11 : 0), side, row, house: null }; if (rng() < (row ? .6 : .92)) lot.house = add(lot.x, lot.z, side * -(Math.PI / 2 - (row ? .95 : .62)), i++); c.lots.push(lot); } if (q.get('dress') !== '0') P.dress?.(ctx, c); } }
+else if (view === 'close') { add(0, 0, +(q.get('ry') || 0), only ?? 0); }
+else { const n = +(q.get('n') || 4); for (let i = 0; i < n * 2; i++) add((i % n - (n - 1) / 2) * 12, i < n ? 0 : -14, 0, i); }
+if (P.landmark && (view === 'land' || q.get('land') === '1')) { const o = await P.landmark(ctx), a = P.landmarkAt || { x: -90, z: -250 }; o.position.set(a.x, a.y || 0, view === 'land' ? Math.max(a.z, -230) : a.z); scene.add(o); }
+S.onUpdate((dt, t) => { for (const h of houses) h.update(dt, t); }); if (q.has('hit')) setTimeout(() => houses.forEach((h, i) => h.hit?.(q.get('hit') === '1' ? (h.info.naughty ? 'wreck' : 'cheer') : q.get('hit'), 1)), 300);
+const first = F.sets?.map((s) => Object.entries(s.g.tris).reduce((a, [k, v]) => (['nice', 'niceR'].includes(k) ? a[1] += v : ['naughty', 'naughtyR'].includes(k) ? a[2] += v : a[0] += v, a), [0, 0, 0])); window.houses = houses; window.F = F;
+window.stats = () => ({ build: Math.round(t1 - t0), tris: first?.map(([a, n, b]) => Math.round(a + n) + '/' + Math.round(a + b)).join(' '), calls: ctx.renderer.info.render.calls, triangles: ctx.renderer.info.render.triangles });
+</script>

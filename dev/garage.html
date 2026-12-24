@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>garage</title><link rel="stylesheet" href="../src/ui/ui.css"><script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<body style="margin:0;background:#0c1136"><div id="ui"></div><script type="module">
+// the garage without the game: dev/garage.html?garage=1&kind=santa&at=australia&prize=1&have=1       nothing 3D, so it can be looked at while the graphics card is busy
+import { makeBus } from '../src/core/ctx.js'; import { createGarage } from '../src/game/garage.js'; import { createGarageScreen } from '../src/ui/garage.js';
+const q = new URLSearchParams(location.search), wait = (ms) => new Promise((r) => setTimeout(r, ms)), kind = q.get('kind') || 'sleigh'; localStorage.clear(); if (q.get('have')) { localStorage.setItem('christmas-abundance:sleighs', JSON.stringify({ have: ['classic', 'boston', 'tokyo'], fly: 'classic' })); localStorage.setItem('christmas-abundance:santas', JSON.stringify({ have: ['classic', 'australia'], fly: 'classic' })); }
+const ctx = window.ctx = { bus: makeBus(), run: {}, hero: { setSleigh: async () => { await wait(300); return true; }, setSanta: async () => { await wait(300); return true; } } }; ctx.garage = createGarage(ctx); const s = window.screenG = createGarageScreen(ctx); s.open(q.get('prize') ? { kind, prize: q.get('at') } : { kind, at: q.get('at') }); window.__ready = 1;
+</script>

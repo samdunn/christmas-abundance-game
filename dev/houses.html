@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>houses</title><script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// ?hit=cheer|wreck|wrongGift|wrongCoal&at=0.5 (when it lands) &t=1.2&freeze=1  ?naughty=1|mix  ?style=colonial  ?view=game|street|one|roof  ?n=12  ?inc=1  ?flip=1  ?seed=3  ?only=0 (which one gets hit)
+import {stage} from './harness.js';
+const q = new URLSearchParams(location.search); const view = q.get('view') || (q.has('style') || q.has('hit') || q.has('one') ? 'one' : 'street');
+const cams = { one: { cam: [9, 9, 23], look: [0, 4.3, 0] }, street: { cam: [0, 17, 30], look: [0, 3, -16] }, game: { cam: [4, 21, 30], look: [-3, 7, -14] }, roof: { cam: [-10, 20, 16], look: [0, 6, 0] }, near: { cam: [3, 5, 17], look: [0, 3.6, 0] } };
+const S = await stage({ ...cams[view], sky: !q.has('nosky'), lights: q.has('nosky'), fov: view === 'game' ? 58 : 42 }); const { THREE, ctx, scene } = S;
+const hud = document.createElement('div'); hud.style.cssText = 'position:fixed;left:8px;top:6px;font:12px monospace;color:#cfe;white-space:pre'; document.body.append(hud);
+const fns = [], on = (f) => { fns.push(f); if (!q.has('manual')) S.onUpdate(f); };
+window.adv = (d) => { const k = Math.round(d * 60); for (let i = 0; i < k; i++) { const dt = 1 / 60; ctx.dt = ctx.realDt = dt; ctx.time += dt; ctx.realTime += dt; for (const f of fns) f(dt, ctx.time); ctx.sky?.update?.(dt, ctx); } };
+// effects: use whatever is there
+const fx = {}; for (const [f, k] of [['cheer', 'createCheer'], ['coal', 'createCoal'], ['bodies', 'createBodies']]) { if (q.has('nofx')) break; try { const m = await import('../src/fx/' + f + '.js'); const o = m[k](ctx); if (f === 'bodies') { fx.bodies = o; ctx.bodies = o; on((dt) => o.update(dt)); } else { for (const n of new Set([...Object.keys(o), ...Object.getOwnPropertyNames(Object.getPrototypeOf(o) || {})])) if (typeof o[n] === 'function' && n !== 'update' && n !== 'constructor') fx[n] = o[n].bind(o); on((dt) => o.update(dt)); } } catch (e) { console.info('fx ' + f + ' missing', String(e).slice(0, 160)); } }
+ctx.fx = fx;
+const M = await import('../src/world/houses.js'); const t0 = performance.now(); const H = await M.createHouses(ctx); const build = performance.now() - t0; if (H.ready) await H.ready; window.H = H;
+const houses = []; const nau = q.get('naughty'); const mk = (i, x, z, ry, style) => { const naughty = nau === '1' || (nau === 'mix' && i % 2 === 1); const h = H.make({ seed: +(q.get('seed') || 1) + i * 17, naughty, style, info: { name: 'Test', reason: 'test', naughty } }); h.group.position.set(x, 0, z); h.group.rotation.y = ry; scene.add(h.group); houses.push(h); return h; };
+if (view === 'street' || view === 'game') { const n = +(q.get('n') || 16); for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1, row = 0; mk(i, side * 15, 4 - (i >> 1) * 15, side < 0 ? Math.PI / 2 : -Math.PI / 2, q.get('style') || (q.has('all') ? H.styles[(i >> 1) % H.styles.length] : undefined)); } }
+else if (q.has('row')) { H.styles.forEach((s, i) => mk(i, (i - (H.styles.length - 1) / 2) * 13, 0, 0, s)); } else mk(0, 0, 0, 0, q.get('style') || undefined);
+const at = +(q.get('at') || .4), hit = q.get('hit'), only = q.has('only') ? +q.get('only') : (view === 'game' ? 4 : 0); let done = 0, inc = 0, fl = 0;
+ctx.bus.on('shock', (e) => { for (const h of houses) h.shock(e); });
+on((dt, t) => { if (q.has('inc') && !inc && t > .05) { inc = 1; houses[only].incoming(q.get('inc') || 'gift', +(q.get('T') || at)); } if (hit && !done && t >= at) { done = 1; houses[only].hit(hit, +(q.get('power') || 1.2)); } if (q.has('flip') && !fl && t >= at) { fl = 1; houses[only].setNaughty(!houses[only].info.naughty, true); } for (const h of houses) h.update(dt, t); });
+window.stats = () => { const r = ctx.renderer.info; let tri = 0, dc = 0; houses[only].group.traverseVisible((o) => { if (o.isMesh) { dc++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); window.stat = `house ${dc} draws ${tri | 0} tris  build ${build | 0} ms  scene ${r.render.calls} calls ${r.render.triangles} tris  programs ${r.programs.length} geos ${r.memory.geometries} awake ${houses.filter((h) => !h.asleep).length}/${houses.length}`; hud.textContent = window.stat; return window.stat; }; setInterval(window.stats, 400);
+</script>

@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+import {stage} from './harness.js'; const S = await stage({cam:[0,20,28], look:[0,5,-20]}); const {THREE}=S;
+for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(9,6,8),new THREE.MeshStandardMaterial({color:0xc05040}));m.position.set(i%2?15:-15,3,-i*12);m.castShadow=m.receiveShadow=true;S.scene.add(m);}
+const gl=S.ctx.renderer.getContext(); const e=gl.getExtension('WEBGL_debug_renderer_info'); window.gpu=gl.getParameter(e.UNMASKED_RENDERER_WEBGL);
+</script>

@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>briefing dev</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>html,body{margin:0;height:100%;background:#0b1536;overflow:hidden}#stage{position:fixed;inset:0;touch-action:none}#stage canvas{display:block;width:100%;height:100%}#ui{position:fixed;inset:0;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<body><div id="stage"></div><div id="ui"></div>
+<script type="module">
+// ?at=paris start there  &q=0..2  &have=suburbia,paris (default: all eight)  &done=suburbia,paris (already cheered)  &freeze  &real=1 uses the game's own house models list
+import * as THREE from 'three'; import { makeCtx } from '../src/core/ctx.js'; import { createBriefing } from '../src/ui/briefing.js'; import { GAME } from '../src/core/name.js';
+const Q = new URLSearchParams(location.search), all = ['suburbia', 'paris', 'tokyo', 'santorini', 'australia', 'boston', 'newyork', 'northpole'];
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false }); document.getElementById('stage').appendChild(renderer.domElement); renderer.shadowMap.enabled = true; renderer.info.autoReset = false;
+const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false); }; size(); addEventListener('resize', size);
+const ctx = makeCtx({ renderer, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), seed: 7 }); ctx.quality = Q.has('q') ? +Q.get('q') : (Math.min(innerWidth, innerHeight) < 520 ? 0 : 2); window.ctx = ctx;
+const have = (Q.get('have') || all.join(',')).split(','); ctx.route = { places: have.map((id) => ({ id, name: id })) };
+const done = (Q.get('done') || '').split(',').filter(Boolean); const rec = {}; done.forEach((id, i) => rec[id] = { best: 128400 + i * 31750, cheered: 47 + i * 12, wrecked: 9, runs: i + 1 }); window.key = GAME.slug + ':places'; try { localStorage.setItem(window.key, JSON.stringify(rec)); } catch {}
+window.picks = []; window.sounds = []; ctx.bus.on('ui', (e) => window.sounds.push(e.name)); const B = window.B = await createBriefing(ctx, { onPick: (id) => { window.picks.push([id, performance.now()]); setTimeout(() => { B.hide(); if (!Q.has('stay')) B.show(id); }, 700); }, onBack: () => { window.backs = (window.backs || 0) + 1; } });
+if (!Q.has('cold')) await B.warm(); const t0 = performance.now(); B.show(Q.get('at') || undefined); window.openMs = performance.now() - t0; let last = performance.now(), n = 0; window.ft = [];
+const loop = () => { requestAnimationFrame(loop); const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; if (window.hold) return; const c = performance.now(); if (B.active) { B.update(dt); renderer.info.reset(); B.render(renderer, dt); } window.cpu = performance.now() - c; window.ft.push(dt * 1000); if (window.ft.length > 120) window.ft.shift(); if (n === 0) window.firstMs = performance.now() - t0; if (++n === 3) window.__ready = true; }; loop();
+window.stats = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, cpu: +window.cpu.toFixed(2), ft: +(window.ft.reduce((a, b) => a + b, 0) / window.ft.length).toFixed(1), open: +window.openMs.toFixed(0), first: +window.firstMs.toFixed(0) });
+// step the clock by hand: run(seconds)
+window.run = (s) => { window.hold = true; for (let i = 0; i < Math.round(s * 60); i++) B.update(1 / 60); renderer.info.reset(); B.render(renderer, 0); };
+</script></body></html>

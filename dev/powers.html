@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- The real game plus test helpers. ?fly=1 the autopilot chases pickups. ?calm=1 hides the other explosions.
+     P = game.powers: P.start('blitzen'), P.spawn('comet', 60). until(sec) runs that much game time, then holds still for a screenshot. -->
+<html><head><meta charset="utf-8"><title>powers</title><base href="/"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#0b1536;overflow:hidden}#stage{position:fixed;inset:0;touch-action:none}#stage canvas{display:block;width:100%;height:100%}#ui{position:fixed;inset:0;pointer-events:none}</style>
+<link rel="stylesheet" href="./src/ui/ui.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script></head>
+<body><script>{ let v = false; Object.defineProperty(window, '__ready', { get: () => v, set(x) { v = x; const g = window.game, q = new URLSearchParams(location.search); window.P = g.powers;
+  if (q.has('fly')) { const f = g.flight.state, old = f.auto; f.auto = () => P.aim() ?? old?.() ?? 0; } if (q.has('calm')) for (const k of ['cheerBurst', 'coalBlast', 'glitterJet', 'shockwave']) g.fx[k] = () => {};
+  window.until = (dt) => new Promise((r) => { const e = g.time + dt; g.paused = false; const f = () => { if (g.time >= e) { g.paused = true; r(); } else requestAnimationFrame(f); }; f(); }); } }); }</script>
+<div id="stage"></div><div id="ui"></div><script type="module" src="./src/main.js"></script></body></html>

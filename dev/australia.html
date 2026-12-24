@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>australia</title><script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// only this one place, so it loads fast: ?view=game|close|sheet&naughty=0|1|2(mixed)&style=n&z=0&x=0&q=0..2&hit=1&dress=0
+import { stage } from './harness.js'; import P from '../src/world/places/australia.js'; import { makeRng } from '../src/core/ctx.js';
+const q = new URLSearchParams(location.search), view = q.get('view') || 'game', naughty = q.get('naughty') ?? '2', game = view === 'game', camZ = +(q.get('z') || 0), cx = +(q.get('x') || 0), cy = +(q.get('y') || 21), pitch = +(q.get('p') || 20);
+const S = await stage({ cam: game ? [cx, cy, camZ + 13] : view === 'close' ? [6, 9, 22] : [0, 17, 42], look: game ? [cx + +(q.get('lx') || 0), cy - Math.tan(pitch * Math.PI / 180) * 60, camZ + 13 - 60] : view === 'close' ? [0, 4.8, 0] : [0, 5, 0], fov: game ? +(q.get('fov') || 58) : 40, ground: false, lights: false, sky: true, fog: .0055, post: q.get('post') !== '0' });
+const { ctx, THREE, scene } = S; S.noOrbit = game; if (q.has('q')) ctx.quality = +q.get('q');
+const gm = await import('../src/world/ground.js'); ctx.ground = gm.createGround(ctx); S.onUpdate((dt) => ctx.ground.update(dt)); ctx.sky?.setPlace?.(P); ctx.ground.setPlace(P);
+const F = await P.houses(ctx), rng = makeRng(+(q.get('seed') || 5)), houses = [], only = q.has('style') ? +q.get('style') : null, bad = () => naughty === '2' ? rng() < .4 : naughty === '1';
+const add = (x, z, ry, i) => { const n = bad(), h = F.make({ seed: only ?? i, style: only ?? i, naughty: n, info: { name: 'Pat', reason: 'dev', naughty: n } }); h.group.position.set(x, 0, z); h.group.rotation.y = ry; h.group.updateMatrixWorld(true); scene.add(h.group); houses.push(h); return h; };
+if (game) { let i = +(q.get('i') || 0); for (let k = 0; k < 4; k++) { const z0 = -k * 66 + 20, c = { id: k, z0, z1: z0 - 66, place: P, rng: rng.fork(), lots: [] }; for (let j = 0; j < 3; j++) for (const side of [-1, 1]) for (const row of [0, 1]) { const lot = { x: side * (row ? 33.5 : 15.2), z: z0 - 22 * (j + .5) - (side > 0 ? 11 : 0), side, row, house: null }; if (rng() < (row ? .55 : .8)) lot.house = add(lot.x, lot.z, side * -(Math.PI / 2 - (row ? .95 : .62)), i++); c.lots.push(lot); } if (q.get('dress') !== '0') P.dress(ctx, c); } }
+else if (view === 'close') add(0, 0, +(q.get('ry') || 0), only ?? 0); else { const n = +(q.get('n') || 5); for (let i = 0; i < F.sets.length; i++) add((i % n - (n - 1) / 2) * 12.4, i < n ? 0 : -15, +(q.get('ry') || 0), i); }
+S.onUpdate((dt, t) => { for (const h of houses) h.update(dt, t); if (q.has('fly')) { S.camera.position.z -= 30 * dt; } });
+if (q.has('hit')) setTimeout(() => houses.forEach((h) => h.hit(q.get('hit') === '1' ? (h.info.naughty ? 'wreck' : 'cheer') : q.get('hit'), 1)), 300);
+window.houses = houses; window.F = F; window.stats = () => JSON.stringify({ tris: F.sets.map((s) => { const t = s.g.tris, a = (...k) => k.reduce((q, n) => q + (t[n] || 0), 0); return Math.round(a('body', 'roof', 'chimney', 'door0') + a('nice', 'niceR')) + '/' + Math.round(a('body', 'roof', 'chimney', 'door0') + a('naughty', 'naughtyR')); }).join(' '), calls: ctx.renderer.info.render.calls, triangles: ctx.renderer.info.render.triangles });
+window.__built = true;
+</script>

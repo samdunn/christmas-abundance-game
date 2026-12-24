@@ -1,0 +1,3 @@
+// node tools/santa-picture.mjs <render.png> <id>     trims a studio render (tools/blender/santa_picture.py) and packs it as assets/santas/<id>.webp for the picker
+import { need } from './local.mjs'; const sharp = need('sharp'); const [src, id] = process.argv.slice(2);
+const t = await sharp(src).trim({ threshold: 4 }).toBuffer(), out = new URL(`../assets/santas/${id}.webp`, import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), r = await sharp(t).resize({ height: 560, width: 620, fit: 'inside' }).webp({ quality: 82, alphaQuality: 90 }).toFile(out); console.log(out, r.width + 'x' + r.height, (r.size / 1024).toFixed(0) + ' KB');

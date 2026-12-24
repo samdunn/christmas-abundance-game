@@ -1,0 +1,1 @@
+(async(id)=>{const t=performance.now();await game.route.load(id);const a=performance.now()-t;game.route.reset(7,id);game.run.combo=0;return id+' load '+Math.round(a)+' ms, reset '+Math.round(performance.now()-t-a)+' ms, now '+game.route.place?.id;})

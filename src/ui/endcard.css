@@ -1,0 +1,66 @@
+/* End card. The report is the thing; above it how it ended, below it NEXT, SHARE, then the quiet things.
+   Flat paint in three colours, hand-cut edges, soft shadow. No outlines, no gloss. Phone first. Everything is prefixed ec- */
+.ec{--white:#fff3dc;--red:#e3202b;--gold:#ffc64a;--ink:#10142b;--disp:AbundanceBrush,Abundance,"Arial Narrow","Roboto Condensed",sans-serif-condensed,sans-serif;--text:Georgia,"Times New Roman",serif;--n:9;--k:cubic-bezier(.2,.9,.25,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+  position:fixed;inset:0;z-index:60;display:none;overflow:hidden;color:var(--white);font-family:var(--text);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ec.on{display:block}
+.ec-dim{position:absolute;inset:0;background:var(--ink);opacity:.88;animation:ec-dim .45s ease-out}
+@keyframes ec-dim{from{opacity:0}}
+.ec-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ec-in{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:calc(12px + var(--st)) calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl))}
+.ec-head{text-align:center}
+.ec-end{font:400 min(44px,calc((100vw - 30px)/(var(--n)*.5)))/.94 var(--disp);color:var(--white);text-transform:uppercase}
+.ec-words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.ec-joke{margin:5px 0 0;text-wrap:balance;font:italic 400 min(18px,4.6vw)/1.25 var(--text)}
+
+.ec-stage{margin:0 -8px;position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.ec-card{position:relative;flex:none;opacity:0;transform-origin:50% 60%;box-shadow:0 18px 40px rgba(6,6,20,.55);will-change:transform}
+.ec-card>canvas{display:block;width:100%;height:100%}
+/* the finished PNG over the painted one. The page switches long-press menus off everywhere, this one picture switches them on again */
+.ec-card>.ec-hold{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.ec-card.slam{animation:ec-slam .62s cubic-bezier(.3,.02,.5,1) both}
+@keyframes ec-slam{0%{opacity:0;transform:translateY(-14%) scale(2.7) rotate(-13deg)}22%{opacity:1}52%{transform:scale(.965) rotate(-.2deg)}68%{transform:scale(1.018) rotate(-1.7deg)}84%{transform:scale(.996) rotate(-1deg)}100%{opacity:1;transform:rotate(-.5deg)}}
+.ec-card.still{opacity:1;transform:rotate(-.5deg)}
+.ec-press{position:absolute;inset:0;pointer-events:none}
+.ec-stamp{position:absolute;opacity:0}
+.ec-stamp.hit{animation:ec-stamp .32s cubic-bezier(.5,0,.9,.5) both}
+@keyframes ec-stamp{0%{opacity:0;transform:scale(3.4) rotate(16deg)}60%{opacity:1}100%{opacity:.92;transform:none}}
+.ec-stage.jolt{animation:ec-jolt .34s linear}
+@keyframes ec-jolt{0%{transform:none}14%{transform:translate(-9px,11px) rotate(.5deg)}32%{transform:translate(8px,-7px) rotate(-.4deg)}55%{transform:translate(-4px,4px)}78%{transform:translate(2px,-2px)}100%{transform:none}}
+
+/* always above the paper, even while it is still flying in. Live from the moment it can be seen */
+.ec-bar{position:relative;z-index:3;justify-self:center;width:100%;max-width:460px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;opacity:0;transform:translateY(26px);transition:opacity .16s,transform .34s var(--k);pointer-events:none}
+.ec.ready .ec-bar{opacity:1;transform:none;pointer-events:auto}
+.ec-btn{all:unset;box-sizing:border-box;position:relative;isolation:isolate;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:12px;min-width:0;white-space:nowrap;text-transform:uppercase;font:400 48px/1 var(--disp);color:var(--white);transition:transform .08s}
+.ec-btn::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--red);clip-path:polygon(.6% 9%,19% 3%,47% 6%,73% 0,99.2% 5%,100% 46%,99% 95%,75% 98%,49% 95%,21% 100%,.9% 94%,0 51%)}
+.ec-btn:active{transform:scale(.97)}
+.ec-btn:focus-visible,.ec-link:focus-visible{outline:3px solid var(--white);outline-offset:3px}
+.ec-next{height:78px}
+.ec-next.long{font-size:min(40px,9.4vw)}
+.ec-share{height:58px;font-size:32px;color:var(--ink)}
+.ec-share::before{background:var(--white);clip-path:polygon(.4% 4%,27% 0,52% 5%,81% 2%,99.6% 8%,100% 52%,99.3% 97%,70% 94%,44% 100%,18% 96%,.7% 98%,0 47%)}
+.ec-duo{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:10px}.ec-duo .ec-share{font-size:min(27px,6.1vw)}.ec:not(.world) .ec-duo{grid-template-columns:1fr}.ec:not(.world) .ec-all,.ec:not(.world) .ec-globe,.ec:not(.world) .ec-quiet .ec-link:first-child{display:none}
+.ec-globe{width:36px;height:36px;flex:none}
+.ec-quiet{display:flex;justify-content:center;gap:2px}
+.ec-link{all:unset;box-sizing:border-box;cursor:pointer;touch-action:manipulation;min-height:44px;padding:0 13px;display:flex;align-items:center;white-space:nowrap;font:italic 400 17px/1 var(--text);color:var(--white);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(255,243,220,.42);text-underline-offset:5px}
+@media (hover:hover){.ec-next:hover::before{background:#f03641}.ec-share:hover::before{background:#fffaf0}.ec-link:hover{color:var(--gold)}}
+.ec-toast{position:absolute;z-index:2;left:50%;bottom:14px;transform:translate(-50%,14px) rotate(-1deg);opacity:0;pointer-events:none;padding:12px 18px;white-space:nowrap;font:italic 400 17px/1 var(--text);color:var(--ink);background:var(--white);box-shadow:0 8px 24px rgba(6,6,20,.5);transition:opacity .2s,transform .3s var(--k)}
+.ec-toast.on{opacity:1;transform:translate(-50%,0) rotate(-1deg)}
+
+/* small or short phones, and browsers with their bars showing */
+@media (max-height:700px) and (orientation:portrait){.ec-in{gap:5px;padding-top:calc(8px + var(--st));padding-bottom:calc(10px + var(--sb))}.ec-end{font-size:min(32px,calc((100vw - 30px)/(var(--n)*.5)))}.ec-joke{margin-top:2px;font-size:min(16px,4.3vw)}.ec-bar{gap:7px}.ec-next{height:62px;font-size:38px}.ec-next.long{font-size:32px}.ec-share{height:48px;font-size:27px}.ec-link{font-size:16px}}
+/* narrow phones: the three quiet things share the width instead of pushing the buttons off the glass */
+@media (max-width:374px){.ec-quiet{justify-content:space-between;gap:0}.ec-link{padding:0 4px;font-size:15px}}
+/* desktop: paper on the left, words and buttons on the right */
+@media (min-width:900px) and (min-height:561px){
+  .ec-in{grid-template-columns:minmax(0,1fr) clamp(320px,27vw,480px);grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);gap:0 4vw;padding:22px 5vw 22px 4vw}
+  .ec-stage{grid-area:1/1/5/2;justify-content:flex-end;margin:0}.ec-head{grid-area:2/2;text-align:left}.ec-bar{grid-area:3/2;max-width:none;margin-top:30px;gap:14px}
+  .ec-end{font-size:min(84px,calc(clamp(320px,27vw,480px)/(var(--n)*.5)))}.ec-joke{margin-top:12px;font-size:clamp(20px,1.6vw,27px)}
+  .ec-next{order:1;height:96px;font-size:clamp(46px,4vw,62px)}.ec-next.long{font-size:clamp(30px,2.7vw,48px);gap:10px}.ec-duo{order:2;gap:14px}.ec-duo .ec-share{height:70px;font-size:clamp(18px,1.78vw,28px)}.ec-quiet{order:3;justify-content:flex-start;margin-left:-13px}.ec-globe{width:42px;height:42px}
+}
+/* phone on its side: the same two columns, buttons under the right thumb */
+@media (max-height:560px) and (orientation:landscape){
+  .ec-in{grid-template-columns:minmax(0,1fr) clamp(200px,27vw,240px);grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);gap:0 10px;padding:calc(6px + var(--st)) calc(12px + var(--sr)) calc(6px + var(--sb)) calc(10px + var(--sl))}
+  .ec-stage{grid-area:1/1/5/2;margin:0}.ec-head{grid-area:2/2}.ec-bar{grid-area:3/2;margin-top:10px;gap:8px}.ec-end{font-size:min(34px,calc(clamp(200px,27vw,240px)/(var(--n)*.5)))}.ec-joke{margin-top:3px;font-size:14px}
+  .ec-next{order:1;height:62px;font-size:clamp(24px,3.8vw,32px);gap:8px}.ec-next.long{font-size:clamp(18px,2.8vw,26px);gap:7px}.ec-duo{order:2;gap:7px}.ec-duo{grid-template-columns:minmax(0,2.15fr) minmax(0,1fr)}.ec-duo .ec-share{height:46px;font-size:clamp(14px,1.95vw,17px)}.ec-globe{width:24px;height:24px}.ec-quiet{order:3;flex-wrap:wrap}.ec-link{padding:0 7px;font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.ec-card.slam{animation-duration:.01s}.ec-stage.jolt{animation:none}}

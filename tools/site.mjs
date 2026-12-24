@@ -1,0 +1,10 @@
+// node tools/site.mjs [port] [folder]     serves dist/santa like samdunn.org does: /santa (no slash) is the page, /santa/v-…/ is cached for a year. http://localhost:5321/santa
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
+const root = path.resolve(process.argv[3] || path.join(path.dirname(fileURLToPath(import.meta.url)), '../dist/santa')), port = +process.argv[2] || 5321, BASE = '/santa', pack = new Map();
+const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', ttf: 'font/ttf', woff2: 'font/woff2', glb: 'model/gltf-binary', bin: 'application/octet-stream' };
+http.createServer((q, s) => {
+  const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/analytics.js') { s.writeHead(200, { 'content-type': TYPE.js }); return s.end('/* the site counts visits here */'); }
+  const f = p === BASE ? 'index.html' : p.startsWith(BASE + '/') ? p.slice(BASE.length + 1) : null, d = f && path.join(root, f); if (!d || !d.startsWith(root) || !fs.existsSync(d) || !fs.statSync(d).isFile()) { console.log('404', p); s.writeHead(404); return s.end('not here'); }
+  const e = path.extname(d).slice(1), h = { 'content-type': TYPE[e] || 'application/octet-stream', 'cache-control': f === 'index.html' ? 'public, max-age=0, must-revalidate' : 'public, max-age=31536000, immutable' }; let b = fs.readFileSync(d);
+  if (/^(html|js|css|json|svg|ttf)$/.test(e) && /br/.test(q.headers['accept-encoding'] || '')) { h['content-encoding'] = 'br'; const k = d + fs.statSync(d).mtimeMs; if (!pack.has(k)) pack.set(k, zlib.brotliCompressSync(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } })); b = pack.get(k); } h['content-length'] = b.length; s.writeHead(200, h); s.end(b);
+}).listen(port, () => console.log('http://localhost:' + port + BASE));

@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Santa</title><body>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// ?view=game|front|back|side|face  &act=tossGift&at=.25 (freeze that moment)  &speed=.6 &lean=0 &brace=0 &reins=1  &sheet=1 (every action side by side)
+import { stage } from './harness.js'; import * as THREE from 'three'; import { createSanta } from '../src/hero/santa.js';
+const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d, view = q.get('view') || 'front';
+const V = { game: { cam: [0, 16.0, 13], look: [0, 10.9, -6], fov: 58 }, front: { cam: [.7, 10.95, -3.1], look: [0, 10.72, 0], fov: 38 }, face: { cam: [.35, 11.1, -1.7], look: [0, 10.98, 0], fov: 34 }, back: { cam: [-1.1, 12.1, 3.3], look: [0, 10.6, 0], fov: 38 }, side: { cam: [3.4, 10.9, 0], look: [0, 10.6, 0], fov: 38 } }[view];
+const S = await stage({ ...V, ground: true, post: q.get('post') !== '0' }); const { ctx, scene } = S;
+if (q.get('glb')) ctx.debug.santaUrl = '../assets/' + q.get('glb') + '.glb'; const santa = await createSanta(ctx); const holder = new THREE.Group(); holder.position.set(0, 10, 0); holder.add(santa.group); scene.add(holder); window.santa = santa;
+if (view !== 'game') { const k = new THREE.DirectionalLight(0xffa04a, num('warm', 1.6)); k.position.set(4, 13, 6); scene.add(k); }
+const box = new THREE.Mesh(new THREE.BoxGeometry(1.25, .5, 2.0), new THREE.MeshStandardMaterial({ color: 0x7a1018, roughness: .5 })); box.position.set(0, -.48, .1); box.castShadow = box.receiveShadow = true; if (q.get('box') !== '0') holder.add(box);
+const s = { lean: num('lean', 0), pitch: num('pitch', 0), speed01: num('speed', .6), brace: num('brace', 0), look: { yaw: num('look', 0), pitch: num('lookp', 0) }, reins: num('reins', 1) }; window.s = s;
+const act = q.get('act'), at = num('at', -1);
+if (act) { for (let i = 0; i < 90; i++) santa.update(1 / 60, s); santa.play(act); if (at >= 0) { const n = Math.round(at * 120); for (let i = 0; i < n; i++) santa.update(1 / 120, s); } }
+if (q.has('sheet')) {   // contact sheet: rows = actions, columns = moments. ?sheet=tossGift,point&from=back|front
+  const names = q.get('sheet') === '1' ? santa.actions : q.get('sheet').split(','), times = (q.get('times') || '.09,.17,.26,.40,.56,.8').split(',').map(Number), cw = num('cw', 232), chh = num('ch', 190), cv = document.createElement('canvas'); cv.width = cw * times.length; cv.height = chh * names.length; cv.style.cssText = 'position:fixed;left:0;top:0;z-index:9'; document.body.appendChild(cv); const g = cv.getContext('2d'); g.font = '12px sans-serif';
+  const c = S.camera, r = ctx.renderer, fr = q.get('from') === 'front'; r.setPixelRatio(1); r.setSize(cw * 2, chh * 2); ctx.post?.setSize?.(cw * 2, chh * 2, 1); c.aspect = cw / chh; c.fov = 34; c.updateProjectionMatrix(); if (fr) c.position.set(1.1, 11.1, -4.4); else c.position.set(-.6, 12.7, 4.9); c.lookAt(0, 10.68, 0); c.updateMatrixWorld();
+  names.forEach((n, y) => { for (let i = 0; i < 150; i++) santa.update(1 / 60, s); santa.play(n); let tt = 0; times.forEach((t1, x) => { while (tt < t1) { santa.update(1 / 120, s); tt += 1 / 120; } if (ctx.post) ctx.post.render(1 / 60); else r.render(scene, c); g.drawImage(r.domElement, x * cw, y * chh, cw, chh); g.fillStyle = '#fff'; g.fillText(n + ' ' + t1, x * cw + 5, y * chh + 13); }); santa.play(); });
+  window.sheetDone = true; }
+let T = 0; S.onUpdate((dt) => { T += dt; if ((act && at >= 0) || q.has('sheet')) return; if (act && !santa.busy()) santa.play(act); if (q.has('swerve')) { s.lean = Math.sin(T * 1.9); holder.position.x = -Math.cos(T * 1.9) * 4; holder.rotation.z = -s.lean * .4; } santa.update(dt, s); });
+</script>

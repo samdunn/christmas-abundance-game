@@ -1,0 +1,98 @@
+[
+ {
+  "text": "CHRISTMAS ABUNDANCE",
+  "tier": 3,
+  "hero": 1,
+  "raw": "announcer-christmas-abundance.wav",
+  "source": "kokoro",
+  "semis": -4,
+  "f0": 105,
+  "on": 0.002,
+  "talk": 1.38,
+  "d": 3.78
+ },
+ {
+  "text": "SILENT NIGHT",
+  "tier": 1,
+  "hero": 0,
+  "raw": "announcer-silent-night.wav",
+  "source": "kokoro",
+  "semis": -4,
+  "f0": 108,
+  "on": 0.021,
+  "talk": 0.99,
+  "d": 1.58
+ },
+ {
+  "text": "MANDATORY CHEER",
+  "tier": 2,
+  "hero": 0,
+  "raw": "announcer-mandatory-cheer.wav",
+  "source": "kokoro",
+  "semis": -4,
+  "f0": 103,
+  "on": 0.02,
+  "talk": 1.19,
+  "d": 1.93
+ },
+ {
+  "text": "UNREASONABLY MERRY",
+  "tier": 4,
+  "hero": 0,
+  "raw": "announcer-unreasonably-merry.wav",
+  "source": "kokoro",
+  "semis": -3.8,
+  "f0": 97,
+  "on": 0.002,
+  "talk": 1.6,
+  "d": 2.36
+ },
+ {
+  "text": "FESTIVE EMERGENCY",
+  "tier": 5,
+  "hero": 0,
+  "raw": "announcer-festive-emergency.wav",
+  "source": "kokoro",
+  "semis": -4,
+  "f0": 103,
+  "on": 0.039,
+  "talk": 1.51,
+  "d": 2.19
+ },
+ {
+  "text": "MERRY BEYOND REPAIR",
+  "tier": 6,
+  "hero": 0,
+  "raw": "announcer-merry-beyond-repair.wav",
+  "source": "kokoro",
+  "semis": -4,
+  "f0": 103,
+  "on": 0.023,
+  "talk": 1.6,
+  "d": 2.26
+ },
+ {
+  "text": "CHRISTMAS IS PERMANENT NOW",
+  "tier": 7,
+  "hero": 0,
+  "raw": "announcer-christmas-is-permanent-now.wav",
+  "source": "kokoro",
+  "semis": -4,
+  "f0": 99,
+  "on": 0.007,
+  "talk": 1.76,
+  "d": 3.04
+ },
+ {
+  "text": "STILL CHRISTMAS",
+  "tier": 8,
+  "hero": 0,
+  "raw": "announcer-still-christmas.wav",
+  "source": "kokoro",
+  "semis": -4,
+  "f0": 106,
+  "on": 0.006,
+  "talk": 1.25,
+  "d": 2.02
+ }
+]

@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Look</title>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// Lighting stage: the real route and game camera angle, with grey stand-in houses and a box sleigh. &real=1 swaps in the real houses, props and hero.
+// ?dawn=0..1 &bay=0..1 &speed=28 &sp=.35 (blur) &q=0|1|2 &x=0 &blast=1 (an explosion light every 2 s) &hits=1 (cheer the houses as they pass) &kick=1 &dof=1
+// &place=newyork|desert|... &cycle=1 (dawn up and down) &perf=1 &skip=3 (fast-forward) &hold=1 (then stop) &cy=6 &cz=13 &tilt=20 &turn=0 &cx=0
+import { stage } from './harness.js';
+import { createRoute } from '../src/world/route.js';
+const P = new URLSearchParams(location.search), num = (k, d) => P.has(k) ? +P.get(k) : d, real = P.has('real'), warn = (n) => (e) => console.error('[look] ' + n, e.stack || e), grab = (p) => import(p).catch((e) => { console.warn('[look] no ' + p, String(e).slice(0, 160)); return null; });
+const [skyM, groundM, , housesM, propsM, heroM, placesM] = await Promise.all([import('../src/world/sky.js'), import('../src/world/ground.js'), import('../src/fx/post.js'), real ? grab('../src/world/houses.js') : null, real ? grab('../src/world/props.js') : null, real ? grab('../src/hero/hero.js') : null, P.has('place') ? grab('../src/world/places/index.js') : null]);
+const portrait = innerHeight > innerWidth, S = await stage({ fov: portrait ? 72 : 58, ground: false, lights: false, bg: 0x0b1536, fog: 0.006, cam: [0, 21, 13], look: [0, 16, 0] });
+const { THREE, ctx, scene, camera } = S, run = ctx.run, R = ctx.renderer; S.noOrbit = true; ctx.quality = num('q', portrait ? 0 : 2); const step0 = []; // built below, started at the end
+
+const std = (o) => new THREE.MeshStandardMaterial({ roughness: .85, ...o });
+const grad = (g, lo, hi) => { const p = g.attributes.position, c = new Float32Array(p.count * 3); g.computeBoundingBox(); const a = g.boundingBox.min.y, b = g.boundingBox.max.y; for (let i = 0; i < p.count; i++) { const v = lo + (hi - lo) * (p.getY(i) - a) / (b - a || 1); c.fill(v, i * 3, i * 3 + 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+const roofG = (() => { const s = new THREE.Shape([[-5.4, 0], [5.4, 0], [0, 3.6]].map(([x, y]) => new THREE.Vector2(x, y))); const g = new THREE.ExtrudeGeometry(s, { depth: 9.6, bevelEnabled: true, bevelSize: .18, bevelThickness: .18, bevelSegments: 2 }); g.translate(0, 0, -4.8); g.rotateY(Math.PI / 2); return g; })();
+const G = { body: grad(new THREE.BoxGeometry(9, 5.2, 8), .45, 1), roof: grad(roofG, .8, 1), win: new THREE.PlaneGeometry(1.1, 1.3), chim: grad(new THREE.BoxGeometry(1.2, 3, 1.2), .6, 1), tree: grad(new THREE.ConeGeometry(1.9, 5.6, 9, 4), .35, 1), cap: grad(new THREE.ConeGeometry(1.2, 2.6, 9), .75, 1), pole: new THREE.CylinderGeometry(.08, .11, 4.2, 8), lamp: new THREE.SphereGeometry(.3, 12, 10) };
+const walls = [0x8d5a4c, 0x9a8a78, 0x6d7f95, 0xa9a091, 0x5f6e63].map((c) => std({ color: c, vertexColors: true })), M = { snow: std({ color: 0xe9f0ff, vertexColors: true, roughness: .7 }), brick: std({ color: 0x8a4034, vertexColors: true }), win: std({ color: 0x221108, emissive: 0xffa23c, emissiveIntensity: 2.4 }), dark: std({ color: 0x1a2233, emissive: 0xffa23c, emissiveIntensity: .12 }), tree: std({ color: 0x2c6b52, vertexColors: true }), iron: std({ color: 0x222831, roughness: .5, metalness: .6 }), lamp: std({ color: 0x000000, emissive: 0xffc068, emissiveIntensity: 6 }) };
+const add = (p, g, m, x, y, z, ry = 0, s = 1) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(s); o.castShadow = o.receiveShadow = m !== M.win && m !== M.lamp; p.add(o); return o; };
+const greyHouses = { make({ naughty, info }) { const h = new THREE.Group(), rng = ctx.rng, w = naughty ? M.dark : M.win; add(h, G.body, rng.pick(walls), 0, 2.6, 0); add(h, G.roof, M.snow, 0, 5.1, 0); add(h, G.chim, M.brick, 2.6, 8, -1);
+  for (const wx of [-2.9, 0, 2.9]) { add(h, G.win, w, wx, 3.6, 4.02); if (wx) add(h, G.win, w, wx, 1.5, 4.02); } for (const sx of [-1, 1]) add(h, G.win, w, sx * 4.52, 3, 0, sx * Math.PI / 2);
+  if (rng() > .3) { const tx = rng.range(-6.8, -5.8), s = rng.range(.6, 1.25); add(h, G.tree, M.tree, tx, 2.8 * s, 5, 0, s); add(h, G.cap, M.snow, tx, 4.7 * s, 5, 0, s); } return { group: h, info, update() {}, dispose() { h.removeFromParent(); } }; } };
+
+run.sleigh.vel.set(0, 0, -28); run.dawn = num('dawn', 0); run.active = true;
+try { ctx.sky = await skyM.createSky(ctx); } catch (e) { warn('sky')(e); }
+let ground = null; if (!P.has('noground')) try { ground = ctx.ground = groundM.createGround(ctx); } catch (e) { warn('ground')(e); }
+const houses = housesM ? await housesM.createHouses(ctx).catch(warn('houses')) : null; if (propsM) ctx.props = await propsM.createProps(ctx).catch(warn('props')) || null;
+const hero = heroM ? ctx.hero = await heroM.createHero(ctx).catch(warn('hero')) : null; if (hero?.group && !hero.group.parent) scene.add(hero.group);
+const route = ctx.route = await createRoute(ctx, { makePerson: (r, n) => ({ name: 'Gary', reason: '', naughty: n }), suburb: houses || greyHouses, PLACES: placesM?.PLACES || [] }); route.behind = 46;
+const lamps = []; if (!ctx.props) for (let i = 0; i < 24; i++) { const h = new THREE.Group(); scene.add(h); lamps.push(h); add(h, G.pole, M.iron, 0, 2.1, 0); add(h, G.lamp, M.lamp, 0, 4.4, 0); }
+const DEMO = { desert: { id: 'desert', palette: { snow: 0xd9b98a, shade: 0x6a5488, road: 0x6b5a4a, kerb: 0xb79a72 }, ground: { wet: 0, ruts: .4, sparkle: .2 }, sky: { zenith: 0x0a0e2e, horizon: 0x7b4f76, fog: 0x4a3a6c, hills: 0x8a6a8e, hillsDark: 0x2a2350, aurora: 0, snow: 0 } } };
+route.reset(num('seed', 7)); if (P.has('place')) { const id = P.get('place'), pl = DEMO[id] || await route.load(id).catch(warn('place')); if (pl && !DEMO[id]) route.reset(num('seed', 7), id); if (pl) { ctx.sky?.setPlace?.(pl); ground?.setPlace?.(pl); } }
+
+const sleigh = new THREE.Group(); if (!hero) { scene.add(sleigh); const red = std({ color: 0xb01420, roughness: .32 }), gold = std({ color: 0xffc24a, metalness: 1, roughness: .28 }), fur = std({ color: 0xf4f1ea, roughness: 1 }), hide = std({ color: 0x8a5f3c });
+  add(sleigh, new THREE.BoxGeometry(2, 1.1, 3.6), red, 0, 0, 0); for (const s of [-1, 1]) add(sleigh, new THREE.BoxGeometry(.12, .12, 4.4), gold, s * .95, -.95, 0); add(sleigh, new THREE.BoxGeometry(2.1, .16, 3.7), gold, 0, .6, 0);
+  add(sleigh, new THREE.SphereGeometry(.85, 24, 18), red, 0, 1.4, -.3); add(sleigh, new THREE.SphereGeometry(.45, 20, 16), fur, 0, 2.4, -.3); add(sleigh, new THREE.ConeGeometry(.42, .9, 20), red, 0, 3, -.3); add(sleigh, new THREE.SphereGeometry(1.1, 24, 18), std({ color: 0x7a2a22 }), 0, 1.1, 1.4);
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) add(sleigh, new THREE.BoxGeometry(.5, .8, 1.5), hide, s * .7, .6, -5 - i * 2.3); }
+
+const mood = { bay: num('bay', 0), dawn: num('dawn', 0), speed: num('sp', .35), dof: num('dof', 0), focus: num('focus', 13) }; let next = .4; const V = num('speed', 28), look = new THREE.Vector3(), S_ = run.sleigh; S_.acc ||= new THREE.Vector3(); S_.yaw ||= 0; S_.boost ||= 0;
+let held = false; const tick = (dt, t) => {
+  if (held) return; const s = S_; s.vel.set(P.has('x') ? 0 : Math.cos(t * .5) * 1.5, 0, -V); s.pos.set(P.has('x') ? num('x', 0) : Math.sin(t * .5) * 3, 15 + Math.sin(t * 1.3) * .3, s.pos.z - V * dt); s.bank = P.has('x') ? 0 : -Math.cos(t * .5) * .15; sleigh.position.copy(s.pos); sleigh.rotation.z = s.bank; run.speed = V; run.distance += V * dt; route.update(dt); hero?.update?.(dt); ctx.props?.update?.(dt);
+  camera.position.set(s.pos.x * .8 + num('cx', 0), s.pos.y + num('cy', portrait ? 9.2 : 6), s.pos.z + num('cz', portrait ? 15.2 : 13)); const p = num('tilt', portrait ? 24 : 20) * Math.PI / 180, yw = num('turn', 0) * Math.PI / 180; look.set(camera.position.x + Math.sin(yw) * Math.cos(p), camera.position.y - Math.sin(p), camera.position.z - Math.cos(p) * Math.cos(yw)); camera.lookAt(look); camera.updateMatrixWorld();
+  const z0 = route.chunks[0]?.z0 ?? 30; lamps.forEach((l, i) => { const k = Math.floor((z0 - s.pos.z - 24) / 22) + (i >> 1), sd = i & 1 ? 1 : -1; l.position.set(sd * 6.25, 0, z0 - 22 * k + (sd < 0 ? 1.2 : -11)); });
+  if (P.has('cycle')) run.dawn = .5 - .5 * Math.cos(t * .35); ground?.update?.(dt); ctx.post?.mood?.({ ...mood, dawn: run.dawn });
+  if ((next -= dt) < 0) { next = 2; const pos = new THREE.Vector3(15, 9, s.pos.z - 34); if (P.has('blast')) ctx.sky?.blast?.(pos, { color: 0xffa22c, power: num('blast', 1), dur: 2.4 }); if (P.has('kick')) ctx.post?.kick?.({ shake: .5, flash: .5, chroma: .7, punch: .6 }); if (P.has('hits')) { const h = route.houses.find((q) => !q.served && q.chimney.z < s.pos.z - 26 && q.chimney.z > s.pos.z - 60); if (h) { h.served = true; ctx.bus.emit('hit', { house: h, verdict: h.info.naughty ? 'wreck' : 'cheer', pos: h.chimney.clone(), power: 1 }); } } }
+};
+for (let i = 0; i < num('skip', 0) * 60; i++) { ctx.time += 1 / 60; ctx.dt = ctx.realDt = 1 / 60; tick(1 / 60, ctx.time); ctx.sky?.update?.(1 / 60, ctx); }
+held = P.has('hold'); if (held && ctx.sky) ctx.sky.update = () => {}; S.onUpdate(tick);
+if (P.has('perf')) { const gl = R.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), r = ctx.post.render, out = window.perf = []; if (ext) ctx.post.render = (dt) => { const q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); r(dt); gl.endQuery(ext.TIME_ELAPSED_EXT); const poll = () => gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) ? out.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6) : setTimeout(poll, 4); poll(); };
+  window.perfStats = () => { const a = out.slice(-120).sort((x, y) => x - y); return { gpuMs: +a[a.length >> 1]?.toFixed(2), best: +a[0]?.toFixed(2), calls: R.info.render.calls, tris: R.info.render.triangles, n: a.length }; }; }
+window.look = { ctx, S, mood, route };
+</script>

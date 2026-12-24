@@ -1,0 +1,2 @@
+/* The logo's hand as a font, built by tools/brushfont.mjs. Capitals only: UPPERCASE is the main form, lowercase a e n s c o t l r is a second version of the letter, for doubles ("ChEeR", "MErRY"). Letters lean out of their box: leave about .15em of air at the sides. */
+@font-face { font-family: 'AbundanceBrush'; src: url('brush.ttf') format('truetype'); font-weight: 400 900; font-style: normal; font-display: swap; }

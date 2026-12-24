@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Santa turnaround</title><style>body{margin:0;background:#c3d2dc}canvas{display:block}</style><body>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+// Santa standing in a pale studio, laid out like Sam's model sheet 01 so the two can be compared side by side.
+// ?glb=santa_wip &w=1903&h=826 &views=front,side,back &arm=.62 (how far the arms hang) &face=1 (close-ups)
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { createSanta, U } from '../src/hero/santa.js';
+const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d, W = num('w', 1903), H = num('h', 826), face = q.has('face');
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(num('dpr', 1)); r.setSize(W, H); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = num('exp', 1); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb4d2); const L = new GLTFLoader(), ctx = { renderer: r, scene, quality: num('q', 2), assets: { load: (u) => L.loadAsync(u) }, debug: {} }; if (q.get('glb')) ctx.debug.santaUrl = '../assets/' + q.get('glb') + '.glb';
+const santa = await createSanta(ctx), g = santa.group, B = {}; g.traverse((o) => { if (o.isBone) B[o.name] = o; }); const pivot = new THREE.Group(); pivot.add(g); scene.add(pivot);
+g.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.pose(); }); U.uMoonK.value = 0; U.uFill.value = .06; U.uKey.value.setRGB(.16, .15, .14); U.uBack.value.setRGB(.10, .13, .20); U.uRim.value.setRGB(.16, .18, .24);
+const arm = num('arm', 1.08); for (const [n, s] of [['L', -1], ['R', 1]]) { B['armU' + n].rotation.set(0, 0, -s * arm); B['armF' + n].rotation.set(0, s * .28, -s * .06); B['hand' + n].rotation.set(1.1, 0, 0); for (let i = 0; i < 4; i++) { B[`f${i}a${n}`].rotation.z = -s * .22; B[`f${i}b${n}`].rotation.z = -s * .35; } B['prop' + n].scale.setScalar(.0001); }
+if (B.browR) B.browR.position.y += .014;
+g.traverse((o) => { if (o.visible && !o.isBone && o.isMesh && !o.isSkinnedMesh) o.visible = false; });
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x7a6c70, 1.25)); const key = new THREE.DirectionalLight(0xfff2e2, 1.9); key.position.set(-2.2, 4, 4.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 1.8, bottom: -1.4 }); key.shadow.normalBias = .02; key.shadow.radius = 5; scene.add(key); const rim = new THREE.DirectionalLight(0xd6e6ff, 1.4); rim.position.set(3, 3, -3); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: .16 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.878; floor.receiveShadow = true; scene.add(floor);
+const V = { front: Math.PI, side: -Math.PI / 2, back: 0, q: Math.PI + .6, bq: -.5 }, list = (q.get('views') || (face ? 'front,q,side' : 'front,side,back')).split(','), cam = new THREE.PerspectiveCamera(face ? 14 : 17, 1, .1, 30);
+const cx = face ? null : num('sheet', 1) ? [322, 898, 1564] : null, cw = W / list.length; r.autoClear = false; r.setScissorTest(true);
+window.draw = () => { r.clear(); list.forEach((v, i) => { const x0 = i * cw; r.setViewport(x0, 0, cw, H); r.setScissor(x0, 0, cw, H); cam.aspect = cw / H; pivot.rotation.y = V[v]; if (face) { cam.position.set(0, 1.02, 3.4); cam.lookAt(0, .93, 0); } else { cam.position.set(0, .5, 7.95); cam.lookAt(0, .24, 0); if (cx) cam.setViewOffset(cw, H, (cw / 2 - (cx[i] - x0)), 0, cw, H); } cam.updateProjectionMatrix(); r.render(scene, cam); }); };
+draw(); draw(); window.ready = true;
+</script>

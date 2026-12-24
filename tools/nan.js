@@ -1,0 +1,9 @@
+// finds what draws broken (NaN/Inf) pixels: "eval:$(cat tools/nan.js)(20)"  -> object, material, geometry behind them
+(async(secs)=>{const R=game.renderer,P=game.post,S=game.scene;const h=(v)=>(v&0x7c00)===0x7c00;
+const scan=()=>{P.render(0);const t=P.target,w=t.width,H=t.height,b=new Uint16Array(w*H*4);R.readRenderTargetPixels(t,0,0,w,H,b);let n=0,f=null;for(let i=0;i<b.length;i+=4)if(h(b[i])||h(b[i+1])||h(b[i+2])||h(b[i+3])){n++;f??=[(i/4)%w,H-1-((i/4)/w|0)];}return[n,f,w,H]};
+const t0=performance.now();let r=[0],tries=0;while(performance.now()-t0<secs*1000){game.paused=true;await new Promise(q=>requestAnimationFrame(q));r=scan();tries++;if(r[0])break;game.paused=false;await new Promise(q=>setTimeout(q,160));}
+if(!r[0]){game.paused=false;return 'no broken pixels in '+tries+' frames'}
+const out=['broken pixels '+r[0]+' at '+r[1]+' of '+r[2]+'x'+r[3]+' after '+tries+' frames, t '+game.realTime.toFixed(1)];const found=[];
+const base=r[0];const leaf=(o)=>{const kids=o.children.filter(c=>c.visible);const nm=(o.name||o.type)+(o.material?' ['+(Array.isArray(o.material)?o.material.map(m=>m.type+':'+m.name).join(','):o.material.type+':'+(o.material.name||'')+(o.material.flatShading?' flat':'')+(o.material.bumpMap?' bump':'')+(o.material.normalMap?' normal':'')+(o.material.vertexColors?' vc':''))+'] '+(o.geometry?.type||'')+' v'+(o.geometry?.attributes?.position?.count||0)+(o.count!==undefined?' inst'+o.count:''):'');let any=false;for(const k of kids){k.visible=false;const n=scan()[0];k.visible=true;if(n<base){any=true;leaf(k)}}if(!any)found.push(nm+'  < '+(o.parent?.name||o.parent?.type)+' < '+(o.parent?.parent?.name||o.parent?.parent?.type||''));};
+for(const c of S.children.filter(c=>c.visible&&!c.isLight)){c.visible=false;const n=scan()[0];c.visible=true;if(n<base)leaf(c)}
+game.paused=false;return out.concat(found.slice(0,14)).join('\n');})

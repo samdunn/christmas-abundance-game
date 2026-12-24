@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>residents</title><script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+<body><script type="module">
+// ?mode=lineup|cheer|wreck|wrongCoal|wrongGift|street|poses  &k=dad (one character)  &t=1.2 fast-forward &freeze=1  &yaw &pitch &dist &lx &ly &lz
+import { stage } from './harness.js';
+const q = new URLSearchParams(location.search), mode = q.get('mode') || 'lineup', num = (k, d) => q.has(k) ? +q.get(k) : d;
+const wide = mode === 'lineup' || mode === 'poses';
+const S = await stage({ cam: wide ? [0, 2.2, 13] : [3, 7, 26], look: [num('lx', 0), num('ly', 1.2), num('lz', wide ? 0 : 7)], fov: num('fov', wide ? 40 : 50) });
+const { THREE, ctx } = S; const { createResidents } = await import('../src/world/residents.js'); const R = ctx.residents = await createResidents(ctx); window.R = R;
+let clock = 0; const pre = []; if (q.has('far')) ctx.debug.resFar = true;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+ctx.run.sleigh.pos.set(num('sx', 6), 15, num('sz', 26));
+function house(x, z, yaw, naughty) { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 9), new THREE.MeshStandardMaterial({ color: naughty ? 0x5a4a44 : 0x9a5a48, roughness: .9 })); m.position.y = 2.5; m.castShadow = m.receiveShadow = true; g.add(m); const r = new THREE.Mesh(new THREE.CylinderGeometry(.1, 7.4, 3.4, 4), new THREE.MeshStandardMaterial({ color: 0xdfe9ff })); r.rotation.y = Math.PI / 4; r.position.y = 6.7; r.scale.z = .9; g.add(r); const d = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1, .4) })); d.position.set(0, 1.2, 4.52); g.add(d); g.position.set(x, 0, z); g.rotation.y = yaw; S.scene.add(g); g.updateMatrixWorld(true); return { group: g, info: { naughty }, served: false, chimney: V(x, 9, z), row: 0 }; }
+if (mode === 'poses') { const ps = q.get('p') ? q.get('p').split(',') : ['halfUp', 'handsOnHead', 'cheeks', 'joy', 'shield', 'sing', 'smug', 'sit', 'flail']; let x = -(ps.length - 1) * .85; for (const n of ps) { const p = R.spawn(q.get('k') || 'dad', V(x, 0, 0), 0, { act: 'hold', role: n, look: num('look', 0) }); p.skin = p.k.u.skin; p.hair = p.k.u.hair; p.paint(); x += 1.7; } }
+else if (wide) {
+  const ks = q.get('k') ? q.get('k').split(',') : ['burly', 'dad', 'teen', 'mum', 'grandpa', 'grandma', 'kid', 'girl', 'dog']; let x = -(ks.length - 1) * .72;
+  for (const k of ks) { const p = R.spawn(k, V(x, 0, 0), 0, { act: q.get('act') || 'idle', look: num('look', 0), skin: q.get('mode') === 'lineup' ? undefined : undefined }); if (q.get('act') === 'wreck') { p.hold = 'mug'; p.give('mug', { off: [0, -.13, .07] }); } x += 1.44; }
+} else if (mode === 'all') { // every outcome in one frame
+  const vs = ['cheer', 'wreck', 'wrongCoal', 'wrongGift'], hs = vs.map((v, i) => house((i - 1.5) * 13, 0, 0, v === 'wreck' || v === 'wrongGift')); ctx.route = { houses: hs }; const at = num('at', 0); let done = false; if (q.has('amb')) { R.vignette('carol', V(-13, 0, 13), .1, null); R.vignette('shovel', V(0, 0, 13), -.3, null); R.vignette('ladder', V(24, 0, 5.9), Math.PI, null); R.vignette('gawk', V(12, 0, 13), .1, null); }
+  pre.push((dt, t) => { if (done || t < at) return; done = true; hs.forEach((h, i) => { h.served = true; ctx.bus.emit('hit', { house: h, kind: 'gift', verdict: vs[i], pos: h.chimney, power: 1 }); }); if (q.has('sh')) ctx.bus.emit('shock', { pos: V(num('shx', 0), 3, num('shz', 0)), radius: 34, strength: num('sh', 1.4), kind: q.get('shk') || 'cheer' }); if (q.has('sp')) ctx.bus.emit('splat', { kind: 'gift', pos: V(num('sp', 0), 0, 14), what: 'yard' }); });
+} else {
+  const h = house(0, 0, 0, mode !== 'cheer'); ctx.route = { houses: [h] };
+  if (mode === 'street') { ctx.route.houses.push(house(-22, -6, .4, false), house(22, -6, -.4, true)); R.vignette('carol', V(-6, 0, 11), .3, null); R.vignette('shovel', V(7, 0, 10), -.4, null); R.vignette('ladder', V(4.2, 0, 5.9), Math.PI, null); R.vignette('gawk', V(-12, 0, 9), .3, null); }
+  const v = mode === 'street' ? q.get('v') || 'cheer' : mode; const at = num('at', mode === 'street' ? 1.2 : 0); let done = false; pre.push((dt, t) => { if (!done && t >= at && !q.has('nohit')) { done = true; h.served = true; const coal = v === 'wreck' || v === 'wrongCoal'; ctx.bus.emit('hit', { house: h, kind: coal ? 'coal' : 'gift', verdict: v, pos: h.chimney, points: 100, combo: 1, power: 1 }); ctx.bus.emit('shock', { house: h, pos: V(0, 4, 0), radius: 22, strength: 1.4, kind: coal ? 'coal' : 'cheer' }); } });
+}
+// own clock: ?T=1.6 runs that many seconds first, ?F=1 then holds the frame
+{ const TT = num('T', 0); let first = true; const run = (dt) => { clock += dt; for (const f of pre) f(dt, clock); };
+  S.onUpdate((dt) => { if (first) { first = false; for (let i = 0; i < Math.round(TT * 60); i++) { ctx.time += 1 / 60; run(1 / 60); } if (!TT) run(1 / 60); } else if (!q.has('F')) run(dt); }); }
+pre.push((dt) => { R.update(dt); if (q.has('spot') && ctx.route) { const s = R.spotlight(ctx.route.houses[0]); if (s) { S.target.lerp(s, .2); S.place(); } } });
+</script>
