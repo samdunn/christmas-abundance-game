@@ -11,6 +11,6 @@ open an issue first to talk it through.
 - Read [STYLE.md](STYLE.md) before changing how something looks.
 - Paths that only exist on your machine go into `tools/local.json`, which git
   ignores. `tools/local.mjs` explains the settings.
-- Code is MIT. New art must be your own and offered under the same terms as
-  the rest in [LICENSE-ART.md](LICENSE-ART.md), or under an open license you
-  name in the pull request. No copyrighted characters, songs or logos.
+- Code is MIT. New art must be your own and offered under CC BY-NC 4.0 like the
+  rest (see [LICENSE-ART.md](LICENSE-ART.md)), or under an open license you name
+  in the pull request. No copyrighted characters, songs or logos.

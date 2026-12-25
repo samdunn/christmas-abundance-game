@@ -90,8 +90,9 @@ The code is MIT, so fork it and change what you like. Good places to start:
 - **A new sleigh:** see `src/hero/sleighs/`.
 - **A new name:** it lives only in `src/core/name.js`.
 
-Before you publish a version of your own, give it its own name and art. See
-[LICENSE-ART.md](LICENSE-ART.md).
+You can use the art and voices too, with credit, as long as your version is
+non-commercial. A commercial one needs its own art and voices. Either way, give
+it its own name and logo. See [LICENSE-ART.md](LICENSE-ART.md).
 
 ## Credits
 
@@ -111,5 +112,9 @@ art, logo sketches and reference sheets were made with OpenAI's image tools.
 
 ## License
 
-The code is under the [MIT license](LICENSE). The art, voices and name are
-not: see [LICENSE-ART.md](LICENSE-ART.md).
+- **Code:** [MIT](LICENSE).
+- **Art and voices:** [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+  Share and remix them with credit, but not commercially.
+- **The name "Christmas Abundance":** reserved.
+
+[LICENSE-ART.md](LICENSE-ART.md) has the details.

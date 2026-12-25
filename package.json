@@ -5,7 +5,7 @@
   "description": "A browser game about a very determined Santa. three.js, WebGL2, no framework.",
   "homepage": "https://samdunn.org/santa",
   "repository": "github:samdunn/christmas-abundance-game",
-  "license": "MIT",
+  "license": "MIT AND CC-BY-NC-4.0",
   "type": "module",
   "engines": {
     "node": ">=22.12"

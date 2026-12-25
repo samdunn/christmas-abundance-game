@@ -1,8 +1,9 @@
 # Concept art and references
 
 The pictures the game was built towards. They were generated with OpenAI's
-image tools from Sam Dunn's direction. None of them ship with the game, and they are not
-under the MIT license: see [LICENSE-ART.md](../LICENSE-ART.md).
+image tools from Sam Dunn's direction. None of them ship with the game. You can share and
+remix them with credit for non-commercial use, under CC BY-NC 4.0: see
+[LICENSE-ART.md](../LICENSE-ART.md).
 
 ## Six looks for one idea
 
